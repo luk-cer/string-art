@@ -275,9 +275,12 @@ module carriage_arm_body() {
                 rbox([-32, -arm_w, pad_z - 0.01], [3, 2 * arm_w, 0.01], 1.4);
             }
             // finger bar along -v, one outline with the column section so the join is flush
-            zext(finger_z[0], finger_z[1]) rnd(3, 0.01) union() {
-                rsq(arm_col[0], finger_v, arm_col[1], -arm_w + 3);
-                rsq(arm_col[0], -arm_w, arm_col[1], arm_w);
+            zext(finger_z[0], finger_z[1]) union() {
+                rnd(3, 0.01) union() {
+                    rsq(arm_col[0], finger_v, arm_col[1], -arm_w + 3);
+                    rsq(arm_col[0], -arm_w, arm_col[1], arm_w);
+                }
+                rsq(arm_col[1] - 3, finger_v, arm_col[1], finger_v + 7);     // square where the hook butts on
             }
         }
         // 2x M3x12 into the back plate pilots, heads in counterbores on the outer face
@@ -293,7 +296,10 @@ module carriage_arm_body() {
 }
 module y_hook() {
     difference() {
-        zext(finger_z[0], finger_z[1]) rnd(3, 0.01) rsq(arm_col[1], finger_v, pusher_u + 4.5, finger_v + 7);
+        zext(finger_z[0], finger_z[1]) union() {
+            rnd(3, 0.01) rsq(arm_col[1], finger_v, pusher_u + 4.5, finger_v + 7);
+            rsq(arm_col[1], finger_v, arm_col[1] + 3, finger_v + 7);               // square butt end
+        }
         // M3x20 from the bar: pilot along u
         translate([arm_col[1] - 1, hook_v, fz_mid]) rotate([0, 90, 0]) cylinder(d = 2.5, h = 12);
         // pusher: M3x16 self-tapped along -v, lock nut
