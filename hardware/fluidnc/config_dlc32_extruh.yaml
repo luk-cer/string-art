@@ -21,7 +21,8 @@ kinematics:
 
 stepping:
   engine: I2S_STATIC
-  idle_ms: 255            # keep motors energised: if Z is released the spring drops the pen
+  # keep motors energised: if Z is released the spring drops the pen
+  idle_ms: 255
   pulse_us: 4
   dir_delay_us: 1
   disable_delay_us: 0
@@ -41,21 +42,25 @@ sdcard:
   card_detect_pin: NO_PIN
 
 uart1:
-  txd_pin: gpio.25        # -> 1 kOhm -> PDN_UART bus
-  rxd_pin: gpio.26        # -> PDN_UART bus directly
+  # -> 1 kOhm -> PDN_UART bus
+  txd_pin: gpio.25
+  # -> PDN_UART bus directly
+  rxd_pin: gpio.26
   baud: 115200
   mode: 8N1
 
 axes:
   shared_stepper_disable_pin: i2so.0
-  homing_runs: 1          # StallGuard: single fast pass
+  # StallGuard: single fast pass
+  homing_runs: 1
 
   # CoreXY/H-bot: X and Y must home in separate cycles.
   x:
     steps_per_mm: 80
     max_rate_mm_per_min: 10000
     acceleration_mm_per_sec2: 1500
-    max_travel_mm: 320    # measure, then soft_limits: true
+    # measure, then soft_limits: true
+    max_travel_mm: 320
     soft_limits: false
     homing:
       cycle: 3
@@ -67,18 +72,21 @@ axes:
       seek_scaler: 1.1
       feed_scaler: 1.1
     motor0:
-      limit_neg_pin: gpio.36       # X DIAG, active HIGH on stall (no :low)
+      # X DIAG, active HIGH on stall (no :low)
+      limit_neg_pin: gpio.36
       hard_limits: false
       pulloff_mm: 3
       tmc_2209:
         uart_num: 1
-        addr: 0                    # MS1=GND, MS2=GND
+        # MS1=GND, MS2=GND
+        addr: 0
         r_sense_ohms: 0.110
         run_amps: 0.8
         hold_amps: 0.5
         homing_amps: 0.5
         microsteps: 16
-        stallguard: 40             # higher = triggers more easily
+        # higher = triggers more easily
+        stallguard: 40
         stallguard_debug: false
         toff_disable: 0
         toff_stealthchop: 5
@@ -104,12 +112,14 @@ axes:
       seek_scaler: 1.1
       feed_scaler: 1.1
     motor0:
-      limit_neg_pin: gpio.35       # Y DIAG
+      # Y DIAG
+      limit_neg_pin: gpio.35
       hard_limits: false
       pulloff_mm: 3
       tmc_2209:
         uart_num: 1
-        addr: 1                    # MS1=VDD, MS2=GND
+        # MS1=VDD, MS2=GND
+        addr: 1
         r_sense_ohms: 0.110
         run_amps: 0.8
         hold_amps: 0.5
@@ -125,31 +135,45 @@ axes:
         step_pin: i2so.5
         direction_pin: i2so.6
 
-  # Z = stepper pen lift. Units ~ mm of lever-tip travel (arm radius 28 mm):
-  #   steps_per_mm = 3200 / (2*pi*28) = 18.19 at 1/16 microstep (set by the Z DIP switch)
-  # Homes UP onto its microswitch first. Home = Z8, usable range Z-4 .. Z8.
-  # Plotter G-code: G0 Z5 = pen up, G0 Z0 = pen down.
+  # Z = stepper pen lift v7 (hardware/pen-lift/stepper_pen_lift_v7.scad): crank pin r = 10 mm lifts
+  # the pen holder by a hook (one-way; springs press the pen). Units = mm of crank-pin arc:
+  #   steps_per_mm = 3200 / (2*pi*10) = 50.93: Z driver standalone at 1/16 (verified with a full-turn test)
+  #   Z0 = pin level (3 o'clock seen from the pen side), Z+15.7 = pin at the top.
+  #   Measured: after the switch + 1 mm pulloff the pin is ~50 deg above level. mpos_mm 9.8 puts pin
+  #   level at Z1: clamp the pen touching the paper at Z1, then Z0 = pen down (ledge off the pin).
+  # !! The pin may only swing about -95 .. +95 deg (Z -16 .. +16): beyond that it hits the hook column.
+  #    Homing therefore relies on the switch. Test the switch ($Limits / Pn:Z) before the first $H.
+  # Plotter G-code: G0 Z5 = pen up, G0 Z0 = pen down. Clamp the pen touching the paper at Z1,
+  # so at Z0 the hook leaves the pin and only the springs press the pen.
   z:
-    steps_per_mm: 18.19
-    max_rate_mm_per_min: 3000
-    acceleration_mm_per_sec2: 300
-    max_travel_mm: 12
+    steps_per_mm: 50.93
+    # tested smooth up to 5000 / 1500 with one soft spring; saved one step lower for margin
+    max_rate_mm_per_min: 4000
+    acceleration_mm_per_sec2: 1200
+    # soft range Z-6.2 .. Z9.8 after homing
+    max_travel_mm: 16
     soft_limits: true
     homing:
+      # pen up first, before X/Y
       cycle: 1
       positive_direction: true
-      mpos_mm: 8
-      seek_mm_per_min: 600
-      feed_mm_per_min: 120
-      settle_ms: 100
-      seek_scaler: 1.5
+      # measured: pin level = Z1 (pen clamped touching there), Z0 = pen down
+      mpos_mm: 9.8
+      seek_mm_per_min: 400
+      feed_mm_per_min: 100
+      settle_ms: 200
+      # seek up to 25.6 mm (~150 deg): enough from the pin at the bottom
+      seek_scaler: 1.6
       feed_scaler: 1.1
     motor0:
-      limit_pos_pin: gpio.34:low   # NO microswitch to GND (same style as your old X/Y switches)
+      # endstop board: verified on the machine, Pn:Z only while pressed
+      limit_pos_pin: gpio.34:low
       hard_limits: false
       pulloff_mm: 1
-      stepstick:                   # standalone TMC2209, no UART
+      # TMC2209 standalone (no UART): current set by its Vref pot
+      stepstick:
         step_pin: i2so.3
+        # Z+ must turn the pin UP on the right side; wrong -> i2so.4:low
         direction_pin: i2so.4
 
   # Old servo pen lift, kept for reference:
@@ -175,7 +199,8 @@ control:
   estop_pin: NO_PIN
 
 macros:
-  after_homing: G0 Z5      # park pen up
+  # park pen up
+  after_homing: G0 Z5
 
 start:
   must_home: false
