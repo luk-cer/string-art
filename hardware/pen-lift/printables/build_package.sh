@@ -27,6 +27,7 @@ cp ../preview_v7_switch.png images/07_endstop_mount.png 2>/dev/null || true
 cp ../stepper_pen_lift_v7.scad ../pen_springs_v7.scad source/
 cp ../../fluidnc/config_z_bringup.yaml source/fluidnc_dlc32_with_z.yaml
 
+(cd ../render && sh build_steps.sh) && cp ../out/pen_lift_v7_assembly.pdf .
 rm -f pen_lift_extruh_dlc32.zip
-python -c "import zipfile,glob; z=zipfile.ZipFile('pen_lift_extruh_dlc32.zip','w',zipfile.ZIP_DEFLATED); [z.write(f) for f in sorted(glob.glob('stl/*')+glob.glob('source/*'))+['DESCRIPTION.md']]"
+python -c "import zipfile,glob; z=zipfile.ZipFile('pen_lift_extruh_dlc32.zip','w',zipfile.ZIP_DEFLATED); [z.write(f) for f in sorted(glob.glob('stl/*')+glob.glob('source/*'))+['DESCRIPTION.md','pen_lift_v7_assembly.pdf']]"
 echo "done: stl/ images/ source/ pen_lift_extruh_dlc32.zip"
