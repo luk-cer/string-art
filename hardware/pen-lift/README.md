@@ -50,6 +50,8 @@ Assembly:
     - Springs need an inside diameter of at least 4.5 mm.
   - The V-groove pushes a bigger pen forward, so the bar holes are slots that cover every pen
     centre, with 1.5 mm clearance around the pen.
+- **Spring B pilots:** the pen holder top has two blind 2.5 mm pilots, 9 mm deep, in its front
+  corners for the optional leaf springs (`pen_springs_v7.scad`, option B; M3x10 self-tapped).
 - **Bars:** the top and bottom rod bars are separate parts.
   - **Shape:** rounded like the earlier bars, with flat square ends.
   - **Printing:** they print standing on their back face.

@@ -72,7 +72,7 @@ at about 40–50 °C.
 | 1 | M3 grub screw | crank onto the motor shaft flat |
 | 1 | M3x25 + nut | thumbscrew (the nut is pressed into the knob) |
 | 2 | 4 mm × 70 mm rod | pressed into the top bar, through the pen holder, into the blind holes in the bottom bar |
-| *opt.* | 2× M3x10 | spring option B: self-tapped into a 2.5 mm hole drilled in the pen holder top |
+| *opt.* | 2× M3x10 | spring option B: self-tapped into the two pilot holes in the front corners of the pen holder top |
 
 ## Drilling
 | hole | printed | drill to |
@@ -80,7 +80,7 @@ at about 40–50 °C.
 | rod holes in both bars | 3.7 | 3.9 (press fit on the 4 mm rod) |
 | rod bushings in the slide | 3.9 | 4.0, then ream or sand until it slides freely without play |
 | M3 clearance holes | 2.5 | 3.3 |
-| M3 threads (pusher, thumbscrew, bar screw holes, crank pin and grub) | 2.5 | self-tap or tap M3 |
+| M3 threads (pusher, thumbscrew, bar screw holes, crank pin and grub, spring B holes) | 2.5 | self-tap or tap M3 |
 
 The slide has one round bushing (+Y side), which locates it, and one slot (−Y side), so two rods
 that aren't quite parallel can't bind. Lube the rods with dry PTFE spray or silicone grease.
@@ -156,8 +156,8 @@ spring option. Fit option A **or** B, not both: they share the same space.
   - Gives roughly 0.1–0.5 N with the pen down.
   - Tune it with `acc_t`, 0.45–0.6 mm.
 - **Option B, leaf:**
-  - Two leaves screwed onto the front corners of the pen holder top. Each one's tip presses against
-    the top bar.
+  - Two leaves screwed onto the front corners of the pen holder top, with M3x10 into the pilot
+    holes that are already there. Each one's tip presses against the top bar.
   - Gives about 0.2 N with the pen down and 0.7 N at the switch.
   - Tune it with `leaf_t`, 0.6–0.9 mm.
 

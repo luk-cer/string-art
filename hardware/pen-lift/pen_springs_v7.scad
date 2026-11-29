@@ -8,8 +8,8 @@
 // A: "accordion" spring threaded on each rod (2 pcs). Pull the rod up out of the top bar, thread it on, push back.
 //    Zig-zag of thin beams; prints lying on its side so the beams bend along their extrusion lines.
 // B: leaf spring (2 pcs, mirrored) screwed onto the front corners of the pen holder top; its tip presses
-//    up against the top bar underside behind the pen holder. M3x10 self-tapped into a 2.5 mm hole
-//    drilled into the pen holder top (or glue it). Prints on its edge.
+//    up against the top bar underside behind the pen holder. M3x10 self-tapped into the 2.5 mm pilot
+//    hole in the pen holder top (or glue it). Prints on its edge.
 //
 // Print: 100% infill (they are thin anyway), 0.2 layers, walls = 2 for beams/leaves.
 // Tune: A with acc_t (0.45 soft .. 0.6 firm), B with leaf_t (0.6 soft .. 0.9 firm).
@@ -76,8 +76,8 @@ leaf_y0  = leaf_y1 - leaf_w;    // inner edge: clears the rod (rod_y + rod_d/2 +
 anc_x0   = slot_front - 4;      // anchor block on the pen holder top, front corner
 anc_x1   = sl_x1 - 0.5;
 anc_h    = 3;                   // anchor block height
-anc_y0   = leaf_y1 - 6.5;       // anchor is wider than the leaf (room for the screw)
-anc_hole = [ (anc_x0 + anc_x1) / 2, (anc_y0 + sl_yo) / 2 ];   // screw position (x, y), inside the pen holder top
+anc_y0   = leaf_hole[1] - 3;    // anchor is wider than the leaf: room for the screw head (d 6)
+anc_hole = leaf_hole;           // screw position (x, y): pilot holes are already in the v7 pen holder top
 tip_x    = bar_x0 + 3;          // tip presses the bar behind the pen holder
 tip_h    = 18;                  // free tip height above the pen holder top (gap at pen down: 15)
 
