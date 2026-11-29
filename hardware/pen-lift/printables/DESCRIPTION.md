@@ -40,25 +40,39 @@ to size (see below). Sideways holes are teardrops, so they print without support
 Avoid PLA for the back plate, spacer and crank. The pancake motor is powered all the time and runs
 at about 40–50 °C.
 
-## Hardware
-- **Motor:** NEMA17 pancake stepper 17HS4023 (23 mm body, 20 mm D-shaft). If your shaft is a
-  different length, set `shaft_len` in the .scad and re-export the spacer.
-- **Endstop:** the RAMPS-style mechanical endstop board that ships with the MKS DLC32. It's a
-  KW10 switch on a 39.4 × 16.45 mm PCB, with holes 18.9 mm apart.
-- **Rods:** 2× 4 mm steel rod, 70 mm long. Silver steel or drill blanks work.
-- **Screws, all M3:**
+## Bill of materials (non-printed parts)
 
-| qty | screw | where |
+### Shopping list
+| qty | item | notes |
+|---|---|---|
+| 1 | NEMA17 pancake stepper **17HS4023** + cable | 23 mm body, 20 mm D-shaft. For a different shaft length, set `shaft_len` and re-export the spacer |
+| 1 | stepstick driver for the DLC32 Z socket | e.g. TMC2209 (standalone) |
+| 1 | mechanical endstop board + cable | the RAMPS-style one that ships with the DLC32 (KW10 switch on a 39.4 × 16.45 mm PCB, holes 18.9 mm apart) |
+| 2 | **4 mm steel rod, 70 mm** | silver steel or drill blanks; cut from a longer rod and deburr the ends |
+| 4 | **M3x10** socket head | |
+| 11 | **M3x12** socket head | |
+| 5 | **M3x16** socket head | |
+| 1 | **M3x25** socket head | |
+| 1 | **M3 grub screw** (set screw), 3–4 mm long | |
+| 2 | **M3 hex nut** | |
+| 1 | sleeve 6 mm OD × 3 mm ID × 5 mm, **or MR63 bearing** (3 × 6 × 2.5) | crank pin roller; a cut piece of brass tube also works |
+| — | dry PTFE spray or silicone grease | rods |
+| *opt.* | 2× M3x10 | only for spring option B |
+
+### Where each part goes
+| qty | part | where |
 |---|---|---|
 | 4 | M3x10 | back plate to the ExtruH pen carriage |
 | 4 | M3x16 | motor, through the plate and spacer |
+| 1 | M3x16 + nut | switch pusher in the top of the hook column (the nut locks it) |
 | 4 | M3x12 | rod bars to the plate, from the back (heads sit in counterbores) |
 | 4 | M3x12 | front panel into the rod bars |
 | 2 | M3x12 | endstop board, self-tapped through the standoffs into the plate |
-| 1 | M3x12 + 6 mm OD × 5 mm sleeve (or MR63 bearing) | crank pin |
+| 1 | M3x12 + sleeve or MR63 | crank pin |
 | 1 | M3 grub screw | crank onto the motor shaft flat |
-| 1 | M3x16 + nut | switch pusher in the top of the hook column (the nut locks it) |
 | 1 | M3x25 + nut | thumbscrew (the nut is pressed into the knob) |
+| 2 | 4 mm × 70 mm rod | pressed into the top bar, through the pen holder, into the blind holes in the bottom bar |
+| *opt.* | 2× M3x10 | spring option B: self-tapped into a 2.5 mm hole drilled in the pen holder top |
 
 ## Drilling
 | hole | printed | drill to |
