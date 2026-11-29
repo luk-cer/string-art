@@ -286,14 +286,14 @@ module carriage_arm() {
 }
 
 // X flag on the idler block top, local: u = 0 at the striking face, z = 0 on the idler top
-// slots: the striking face sits 8..58 mm in front of the idler's screw line, so it suits both a stock
-// ExtruH (about 34) and builds where the gantry stops closer to the idler (about 10), with room to spare.
+// slots: the striking face sits 8..36 mm in front of the idler's screw line, so it suits both a stock
+// ExtruH (about 34) and builds where the gantry stops closer to the idler (about 10).
 // The slots run the whole plate, past the side gussets. Set it so the X switch clicks 1-2 mm before the
 // gantry's hard stop. flag_reach is only used to place it in the renders.
-flag_slot = [8, 58];
+flag_slot = [8, 36];
 flag_reach = 34;
 module x_flag() {
-    L = flag_slot[1] + 6;
+    L = flag_slot[1] + 6;              // 42
     difference() {
         union() {
             rbox([0, -8, 0], [L, 36, 4], 4);
