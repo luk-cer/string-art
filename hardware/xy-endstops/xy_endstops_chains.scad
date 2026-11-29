@@ -13,6 +13,7 @@
                       Y chain moving end + Y pusher (M3x16 + lock nut, adjust so it clicks ~1-2 mm before the stop)
       x_flag        - on the home-end idler block top (2 of its screws, M3 +5 mm longer): X striker, 26 mm slots
       x_anchor      - X chain fixed end at the board end: M5 into the left long rail's end hole (tap M5)
+      x_anchor_idler - the same, mirrored, for the idler end (stock ExtruH: the X motor blocks the motor-end rail hole)
     Chains: X ~1 m (71 cm + ~35 cm), Y ~45 cm. End pieces: 2x M3 at 8 mm, fixed (straight) ends at the
     fixed points, bending ends at the moving ends.
 
@@ -24,7 +25,7 @@
 
     y_rail = tray | 2040 | 2020   (2040/2020: junction_b + right_b cradles instead of the tray segments)
     part = assembly | junction_a | junction_c | right_a | tray_left | tray_middle | tray_right | junction_b | right_b |
-           carriage_arm | x_flag | x_anchor | print | print2
+           carriage_arm | x_flag | x_anchor | x_anchor_idler | print | print2
 */
 
 part = "assembly";
@@ -399,5 +400,6 @@ else if (part == "right_a") translate([0, -gantry_len, -base_z0]) right_a();
 else if (part == "carriage_arm") rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();      // +v face on the bed
 else if (part == "x_flag") x_flag();
 else if (part == "x_anchor") translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
+else if (part == "x_anchor_idler") mirror([0, 1, 0]) translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();   // mirrored: for the idler end
 else if (part == "print") print_layout();
 else if (part == "print2") print_layout2();
