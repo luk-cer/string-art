@@ -238,12 +238,14 @@ module assembly(vc = 140) {
     color("OrangeRed", 0.8) translate([xarm_u[0], xchain_v - ch_w / 2, up_z - ch_h]) cube([60, ch_w, ch_h]);
 }
 
+// one Creality K1C plate (220 x 220), bed corner at 0,0, 5 mm margins; uses 212 x 179
 module print_layout() {
-    translate([0, 0, -base_z0]) junction();
-    translate([150, -gantry_len + 60, -base_z0]) right_bracket();
-    translate([-60, 120, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();
-    translate([-120, 0, 0]) x_flag();
-    translate([-140, 80, 5]) rotate([0, -90, 0]) x_anchor();
+    translate([79, 84, -base_z0]) junction();                                               // 106 x 125
+    translate([167, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();  // 36 x 117
+    translate([212, 88, 5]) rotate([0, -90, 0]) x_anchor();                                 // 55 x 105
+    translate([79, -319, -base_z0]) right_bracket();                                        // 87 x 44
+    translate([100, 140, 0]) x_flag();                                                      // 16 x 30
+    %translate([0, 0, -1]) cube([220, 220, 1]);                                             // K1C bed
 }
 
 if (part == "assembly") assembly();
