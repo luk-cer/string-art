@@ -87,7 +87,7 @@ module scene(s) {
         %ex_carriage(vc_s);
         color("Gold") translate([-ex, vc_s, 0]) carriage_arm();
         for (sv = [-1, 1]) screw(12, [arm_col[0] - ex - 22, vc_s + sv * back_hole_dv, back_hole_z], [1, 0, 0]);
-        screw(16, [-18, vc_s + finger_v - 22, 102], [0, 1, 0]);
+        screw(16, [pusher_u, vc_s + finger_v - 22, 102], [0, 1, 0]);
         arrow([arm_col[0] - ex + 4, vc_s, 140], [1, 0, 0], 25);
     }
     if (s == 8) {                     // Y chain

@@ -67,9 +67,11 @@ chain_floor = y_rail == "tray" ? up_z + tray_floor : rail_z + 20;     // Y chain
 ychain_u = y_rail == "tray" ? (tray_u[0] + tray_u[1]) / 2 : tray_u[1] - 10;
 arm_top = 105;                          // X chain arm (junction C) top
 // X switch: lying flat, lever edge facing +u (home), lever ~z 102
-x_edge_u = 30.45; x_hole_v = [5, 5 + hole_sp];   // hole0 = lever tip end
-// Y switch: lying flat, lever edge facing +v (carriage), hole0 = lever tip end
-y_edge_v = 44; y_hole_u = [-21.4, -21.4 + hole_sp];
+x_edge_u = 31.45; x_hole_v = [5, 5 + hole_sp];   // hole0 = lever tip end
+// Y switch: lying flat, lever edge facing +v (carriage), hole0 = lever tip end. Same board as X, components up,
+// so its lever tip points +u (toward home); the pusher hits the lever ~4 mm in from the tip.
+y_edge_v = 44; y_hole_u = [10.3, 10.3 - hole_sp];
+pusher_u = y_hole_u[0] - 4;
 // X chain moving end: arm out over the belts
 xarm_u = [-13.8, 8]; xchain_v = -70.5; xarm_v0 = -79;   // arm starts 0.2 past the riser (separate pieces B and C)
 // carriage arm
@@ -269,7 +271,7 @@ module carriage_arm() {
             // lever (past the carriage edge); square where it enters the column so the join is flush
             rbox([arm_col[0], finger_v, 99], [arm_col[1] - arm_col[0], 12, 6], 4);
             translate([arm_col[0], finger_v + 4, 99]) cube([arm_col[1] - arm_col[0], -arm_w - finger_v - 4 + 4, 6]);
-            rbox([arm_col[0], finger_v, 99], [-15 - arm_col[0], 7, 6], 3);
+            rbox([arm_col[0], finger_v, 99], [pusher_u + 4.5 - arm_col[0], 7, 6], 3);
         }
         // 2x M3x12 into the back plate pilots, heads in counterbores on the outer face
         for (s = [-1, 1]) translate([arm_col[0] - 1, s * back_hole_dv, back_hole_z]) rotate([0, 90, 0]) {
@@ -279,23 +281,24 @@ module carriage_arm() {
         // Y chain moving end (bending end piece, chain leaves toward +v): pilots from below
         for (i = [0, 1]) pilot(ychain_u, -arm_w + ch_hole_end + i * ch_hole_sp, pad_z - 1, 2.5, 8);
         // pusher: M3x16 self-tapped along -v, lock nut
-        translate([-18, finger_v - 1, 102]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 9);
+        translate([pusher_u, finger_v - 1, 102]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 9);
     }
 }
 
 // X flag on the idler block top, local: u = 0 at the striking face, z = 0 on the idler top
-// slots: the striking face sits 10..36 mm in front of the idler's screw line, so it suits both a stock
-// ExtruH (about 34) and builds where the gantry stops closer to the idler (about 10). Set it so the X switch
-// clicks 1-2 mm before the gantry's hard stop. flag_reach is only used to place it in the renders.
-flag_slot = [10, 36];
+// slots: the striking face sits 8..58 mm in front of the idler's screw line, so it suits both a stock
+// ExtruH (about 34) and builds where the gantry stops closer to the idler (about 10), with room to spare.
+// The slots run the whole plate, past the side gussets. Set it so the X switch clicks 1-2 mm before the
+// gantry's hard stop. flag_reach is only used to place it in the renders.
+flag_slot = [8, 58];
 flag_reach = 34;
 module x_flag() {
     L = flag_slot[1] + 6;
     difference() {
         union() {
-            rbox([0, -5, 0], [L, 30, 4], 4);
-            rbox([0, -5, 0], [4, 30, 26], 1.5);
-            for (v = [-5, 21]) hull() {            // side gussets
+            rbox([0, -8, 0], [L, 36, 4], 4);
+            rbox([0, -8, 0], [4, 36, 26], 1.5);
+            for (v = [-8, 24]) hull() {            // side gussets (outside the slots)
                 rbox([0, v, 0], [4, 4, 26], 1.5);
                 rbox([0, v, 0], [14, 4, 4], 1.5);
             }
@@ -331,9 +334,9 @@ module board_x() {                 // lying flat, lever edge at u = x_edge_u, ho
 }
 module board_y() {
     z = base_z1 + standoff;
-    color("Red") translate([y_hole_u[0] - hole_end, y_edge_v - pcb_h, z]) cube([pcb_l, pcb_h, pcb_t]);
-    color("Black") translate([y_hole_u[0] - 1, y_edge_v - 10, z + pcb_t]) cube([20, 10, sw_body_t]);
-    color("Silver") translate([y_hole_u[0] - 1, y_edge_v, z + pcb_t + sw_body_t / 2]) cube([17, lever_drop, 0.6]);
+    color("Red") translate([y_hole_u[0] + hole_end - pcb_l, y_edge_v - pcb_h, z]) cube([pcb_l, pcb_h, pcb_t]);
+    color("Black") translate([y_hole_u[0] + 1 - 20, y_edge_v - 10, z + pcb_t]) cube([20, 10, sw_body_t]);
+    color("Silver") translate([y_hole_u[0] + 1 - 17, y_edge_v, z + pcb_t + sw_body_t / 2]) cube([17, lever_drop, 0.6]);
 }
 module chain_run(u, v0, v1, z) color("OrangeRed", 0.8) translate([u - ch_w / 2, min(v0, v1), z]) cube([ch_w, abs(v1 - v0), ch_h]);
 
@@ -384,7 +387,7 @@ module print_layout() {          // plate 1: tray segments (or rail cradles) + j
 module print_layout2() {         // plate 2: carriage arm, X anchor, X flag
     translate([61.9, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();
     translate([105, 88, 5]) rotate([0, -90, 0]) x_anchor();
-    translate([115, 10, 0]) x_flag();
+    translate([115, 13, 0]) x_flag();
     %translate([0, 0, -1]) cube([220, 220, 1]);
 }
 

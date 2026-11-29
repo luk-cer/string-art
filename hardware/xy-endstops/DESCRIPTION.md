@@ -68,7 +68,9 @@ Push the gantry and pen carriage by hand. On the DLC32, `$MD` switches the motor
 1. Screw `junction_a` onto the left hex plate with 3× M3x10, into the 3 small free holes. The ExtruH
    hex plate's own screw heads sit in pockets underneath.
 2. Screw the **X endstop** (lever pointing toward the idler end) and the **Y endstop** (lever pointing
-   along the gantry) onto the standoffs, M3x10 each.
+   along the gantry) onto the standoffs, M3x10 each. Both boards are the same part, components up; the
+   standoffs are placed so each lever ends up the right way round (the Y lever's tip points toward the
+   idler end, where the pusher hits it).
 3. Screw `junction_c` (the X-chain arm) onto junction A: 2× M3x10 from the top, heads sunk.
 
 **2. Right gantry end:** screw `right_a` onto the right hex plate (3× M3x10).
