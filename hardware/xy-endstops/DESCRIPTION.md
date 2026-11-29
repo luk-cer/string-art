@@ -52,7 +52,7 @@ Use PETG or ASA, not PLA, for the tray: PLA slowly sags under a constant load.
 | 2 | mechanical endstop board (the RAMPS-style one that ships with the DLC32) + cable | X, Y |
 | 8 | M3x10 | junction A + right A to the hex plates (3 + 3), junction C to A (2) |
 | 4 | M3x10 | endstop boards (self-tapped into the standoffs) |
-| 2 | M3x12 | carriage arm to the pen carriage back plate |
+| 2 | M3x10 | carriage arm to the pen carriage back plate |
 | 1 | M3x16 + nut | Y pusher (the nut locks it) |
 | 1 | M3x20 | Y hook onto the carriage arm's bar |
 | 2 | M3 idler screws, 5 mm longer than the ones fitted (stock M3x20 → M3x25) | X flag |
@@ -90,7 +90,7 @@ Push the gantry and pen carriage by hand. On the DLC32, `$MD` switches the motor
 2. Lay the extrusion in the cradles, butting against junction B's chain pad. Fix it with M5x10 into
    drop-in T-nuts in its bottom slot(s).
 
-**4. Pen carriage:** screw `carriage_arm` onto the carriage back plate, 2× M3x12, into the two free holes near
+**4. Pen carriage:** screw `carriage_arm` onto the carriage back plate, 2× M3x10, into the two free holes near
 its top. Screw `y_hook` onto the end of the arm's bar (it points toward the carriage's front) with 1× M3x20 from the bar's outer face, head sunk. Screw the M3x16 pusher + nut into the hook's tip.
 
 **5. Y chain** (about 45 cm):

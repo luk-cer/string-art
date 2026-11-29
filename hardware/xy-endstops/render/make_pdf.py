@@ -26,8 +26,8 @@ STEPS = [
     (5, "Pin the tray segments together", [("tray", 1), ("pin", 4)], [],
      "4 mm rod, 26 mm. Dry fit now; after the test run drill 4.1 mm and epoxy (step 12)."),
     (6, "Tray onto junction A and right A", [], [("M3x20", 3, 20, 4)], "Heads sink flush in the risers."),
-    (7, "Carriage arm + Y hook onto the pen carriage back plate", [("carriage_arm", 1), ("y_hook", 1)], [("M3x12", 3, 12, 2), ("M3x20", 3, 20, 1), ("M3x16", 3, 16, 1)],
-     "M3x12 into the 2 free holes near the top. Hook butts on the bar end: M3x20 through the bar (glue if it wiggles).\nM3x16 + nut = Y pusher in the hook tip."),
+    (7, "Carriage arm + Y hook onto the pen carriage back plate", [("carriage_arm", 1), ("y_hook", 1)], [("M3x10", 3, 10, 2), ("M3x20", 3, 20, 1), ("M3x16", 3, 16, 1)],
+     "M3x10 into the 2 free holes near the top. Hook butts on the bar end: M3x20 through the bar (glue if it wiggles).\nM3x16 + nut = Y pusher in the hook tip."),
     (8, "Y chain (~45 cm)", [("chain_end", 2)], [("M3x8", 3, 8, 4)],
      "Straight end piece on the tray floor, bending end piece under the arm."),
     (9, "X flag on the idler block", [("x_flag", 1)], [("M3x25", 3, 25, 2)],
@@ -120,7 +120,7 @@ with PdfPages(OUT) as pdf:
         t.text(cx + 1, cy - 2, f"{k}x  {ICON_NAME[name]}", fontsize=8, va="top")
     sax = mm_axes(fig, 200, 20, 95, 170)
     sax.text(0, 166, "Screws (1:1)", fontsize=11, weight="bold", va="top")
-    for j, (lab, d, L, k) in enumerate([("M3x8", 3, 8, 8), ("M3x10", 3, 10, 12), ("M3x12", 3, 12, 2), ("M3x16 + nut", 3, 16, 1),
+    for j, (lab, d, L, k) in enumerate([("M3x8", 3, 8, 8), ("M3x10", 3, 10, 14), ("M3x16 + nut", 3, 16, 1),
                                          ("M3x20", 3, 20, 5), ("M3x25", 3, 25, 2), ("M5x30", 5, 30, 1)]):
         screw(sax, 2, 150 - j * 19, d, L, lab, k)
     t.text(10, 22, "Also: ~1 m + ~45 cm printed cable chain (17 mm wide), epoxy, M5 tap, 2.5 mm hex key.",

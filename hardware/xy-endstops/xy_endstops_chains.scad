@@ -9,7 +9,7 @@
                       end segments carry risers onto junction_a / right_a (2x M3x20 each, heads sunk flush);
                       segments joined by 2 pins of 4 mm rod x 26 mm per joint (print 4.0, drill 4.1, epoxy);
                       Y chain fixed end on the channel floor at the left end
-      carriage_arm  - on the carriage back plate (2x M3x12 into the free ends of the cross-screw pilots):
+      carriage_arm  - on the carriage back plate (2x M3x10 into the free ends of the cross-screw pilots):
                       Y chain moving end + the finger bar; prints on its back face
       y_hook        - Y pusher tip, butted flat on the bar end, 1x M3x20 through the bar (head sunk);
                       M3x16 + lock nut as the pusher, adjust so it clicks ~1-2 mm before the stop
@@ -57,7 +57,7 @@ ch_hole_sp = 8; ch_hole_end = 4.1;      // end piece: first hole 4.1 from its fa
 base_z0 = 88; base_z1 = 95;             // junction base plate (heads of the hex screws sit in pockets below)
 up_z = 97;                              // underside of everything behind the gantry / out over the belts
 // printed Y-chain tray (replaces the 2040): U channel, floor on the cut plane up_z
-tray_u = [-58.8, -35];                  // outer faces (u); 4 mm clear of the carriage arm column
+tray_u = [-53.8, -30];                  // outer faces (u); 2 mm clear of the carriage arm column
 tray_floor = 7; tray_wall = 2.4; tray_wall_h = 10;
 tray_top = up_z + tray_floor + tray_wall_h;          // 114
 tray_v = [2, 170, 334, 498];            // segment boundaries along the gantry (3 segments, each fits the K1C)
@@ -80,7 +80,7 @@ pusher_u = y_hole_u[0] - 4;
 xarm_u = [-13.8, 8]; xchain_v = -70.5; xarm_v0 = -79;   // arm starts 0.2 past the riser (separate pieces B and C)
 // carriage arm
 arm_w = 12;                             // half width (v)
-arm_col = [back_u - 10, back_u];        // column (u)
+arm_col = [back_u - 7, back_u];         // column (u), 7 thick: clears the tray by 2 mm
 ch_R = 25;                              // Y chain bend radius used for the arm height
 pad_z = chain_floor + 2 * ch_R + ch_h;                    // underside of the arm's top pad
 finger_v = -36;                         // pusher finger end (v from the carriage centre)
@@ -287,7 +287,7 @@ module carriage_arm_body() {
                 rsq(arm_col[1] - 3, finger_v, arm_col[1], finger_v + 7);     // square where the hook butts on
             }
         }
-        // 2x M3x12 into the back plate pilots, heads in counterbores on the outer face
+        // 2x M3x10 into the back plate pilots, heads in counterbores on the outer face
         for (s = [-1, 1]) translate([arm_col[0] - 1, s * back_hole_dv, back_hole_z]) rotate([0, 90, 0]) {
             cylinder(d = 3.3, h = 20);
             cylinder(d = 6.2, h = 5);
@@ -305,7 +305,7 @@ module y_hook() {
             rsq(arm_col[1], finger_v, arm_col[1] + 3, finger_v + 7);               // square butt end
         }
         // M3x20 from the bar: pilot along u
-        translate([arm_col[1] - 1, hook_v, fz_mid]) rotate([0, 90, 0]) cylinder(d = 2.5, h = 12);
+        translate([arm_col[1] - 1, hook_v, fz_mid]) rotate([0, 90, 0]) cylinder(d = 2.5, h = 18);
         // pusher: M3x16 self-tapped along -v, lock nut
         translate([pusher_u, finger_v - 1, fz_mid]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 9);
     }
