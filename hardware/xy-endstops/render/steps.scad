@@ -85,9 +85,11 @@ module scene(s) {
     }
     if (s == 7) {                     // carriage arm
         %ex_carriage(vc_s);
-        color("Gold") translate([-ex, vc_s, 0]) carriage_arm();
+        color("Gold") translate([-ex, vc_s, 0]) carriage_arm_body();
+        color("OrangeRed") translate([-ex + 22, vc_s, 0]) y_hook();
         for (sv = [-1, 1]) screw(12, [arm_col[0] - ex - 22, vc_s + sv * back_hole_dv, back_hole_z], [1, 0, 0]);
-        screw(16, [pusher_u, vc_s + finger_v - 22, 102], [0, 1, 0]);
+        screw(20, [arm_col[0] - ex - 26, vc_s + hook_v, fz_mid], [1, 0, 0]);
+        screw(16, [pusher_u + 22 - ex, vc_s + finger_v - 22, fz_mid], [0, 1, 0]);
         arrow([arm_col[0] - ex + 4, vc_s, 140], [1, 0, 0], 25);
     }
     if (s == 8) {                     // Y chain
@@ -109,8 +111,9 @@ module scene(s) {
     }
     if (s == 10) {                    // X anchor + X chain fixed end
         %ex_rail_end();
-        color("Tan") translate([-100 - ex, 0, 0]) x_anchor_set();
-        screw(10, [-100 - ex - 25, 10, 45], [1, 0, 0]);
+        color("Tan") translate([-100 - ex, 0, 0]) translate([-spacer_t, 0, 0]) x_anchor();
+        color("Wheat") translate([-100 - ex / 2, 0, 0]) x_spacer();
+        screw(30, [-100 - ex - spacer_t - 25, 10, 45], [1, 0, 0]);
         color("OrangeRed") translate([-100 + 2, xchain_v - ch_w / 2, 7 + ex]) cube([28.6, ch_w, 6]);
         for (k = [0, 1]) screw(8, [-100 + 2 + ch_hole_end + k * ch_hole_sp, xchain_v, 7 + ex + 20]);
         arrow([-100 - ex + 6, 10, 70], [1, 0, 0], 25);
@@ -129,7 +132,9 @@ else if (icon == "junction_a") color("MediumSeaGreen") junction_a();
 else if (icon == "junction_c") color("SeaGreen") junction_c();
 else if (icon == "right_a") color("MediumSeaGreen") right_a();
 else if (icon == "tray") color("MediumAquamarine") for (i = [0 : 2]) translate([0, (i - 1) * 30, 0]) tray_segment(i);
-else if (icon == "carriage_arm") color("Gold") carriage_arm();
+else if (icon == "carriage_arm") color("Gold") carriage_arm_body();
+else if (icon == "y_hook") color("OrangeRed") y_hook();
+else if (icon == "x_spacer") color("Wheat") x_spacer();
 else if (icon == "x_flag") color("Khaki") x_flag();
 else if (icon == "x_anchor") color("Tan") x_anchor();
 else if (icon == "board") board_x();

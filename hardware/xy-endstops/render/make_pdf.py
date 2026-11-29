@@ -20,25 +20,25 @@ STEPS = [
     (1, "Junction A onto the LEFT gantry hex plate", [("junction_a", 1)], [("M3x10", 3, 10, 3)],
      "Into the 3 small free holes of the hex plate. Its own screw heads sit in pockets underneath."),
     (2, "Endstop boards", [("board", 2)], [("M3x10", 3, 10, 4)],
-     "X: lever toward the idler end.  Y: lever along the gantry.  Self-tap into the standoffs."),
+     "Same board twice, components up.  X: lever toward the idler end.  Y: lever along the gantry, tip toward the idler end.\nSelf-tap into the standoffs."),
     (3, "X-chain arm (junction C)", [("junction_c", 1)], [("M3x10", 3, 10, 2)], "Heads sink flush."),
     (4, "Right A onto the RIGHT gantry hex plate", [("right_a", 1)], [("M3x10", 3, 10, 3)], ""),
     (5, "Pin the tray segments together", [("tray", 1), ("pin", 4)], [],
      "4 mm rod, 26 mm. Dry fit now; after the test run drill 4.1 mm and epoxy (step 12)."),
     (6, "Tray onto junction A and right A", [], [("M3x20", 3, 20, 4)], "Heads sink flush in the risers."),
-    (7, "Carriage arm onto the pen carriage back plate", [("carriage_arm", 1)], [("M3x12", 3, 12, 2), ("M3x20", 3, 20, 1), ("M3x16", 3, 16, 1)],
-     "M3x12 into the 2 free holes near the top. Hook onto the bar end, M3x20. M3x16 + nut = Y pusher in the L tip."),
+    (7, "Carriage arm + Y hook onto the pen carriage back plate", [("carriage_arm", 1), ("y_hook", 1)], [("M3x12", 3, 12, 2), ("M3x20", 3, 20, 1), ("M3x16", 3, 16, 1)],
+     "M3x12 into the 2 free holes near the top. Hook butts on the bar end: M3x20 through the bar (glue if it wiggles).\nM3x16 + nut = Y pusher in the hook tip."),
     (8, "Y chain (~45 cm)", [("chain_end", 2)], [("M3x8", 3, 8, 4)],
      "Straight end piece on the tray floor, bending end piece under the arm."),
     (9, "X flag on the idler block", [("x_flag", 1)], [("M3x25", 3, 25, 2)],
      "Replace the 2 idler-top screws nearest the gantry. Leave loose until step 12."),
-    (10, "X anchor + X chain fixed end", [("x_anchor", 1), ("chain_end", 1)], [("M5x30", 5, 30, 1), ("M3x8", 3, 8, 2)],
-     "Tap the left rail's end hole M5. Spacer behind the anchor if the stand's foot sticks out. Motor in line with the rail end (stock ExtruH)? Use x_anchor_idler at the idler end."),
+    (10, "Spacer + X anchor + X chain fixed end", [("x_spacer", 1), ("x_anchor", 1), ("chain_end", 1)], [("M5x30", 5, 30, 1), ("M3x8", 3, 8, 2)],
+     "Tap the left rail's end hole M5. The spacer (spacer_t = foot overhang + 1 mm) keeps the anchor clear of the stand's foot;\nM5 = 10 + spacer. No foot overhang: no spacer, M5x10. Motor in line with the rail end (stock ExtruH)? x_anchor_idler at the idler end."),
     (11, "X chain moving end (~1 m chain)", [("chain_end", 1)], [("M3x8", 3, 8, 2)],
      "Bending end piece under the X arm. The chain lies beside the rail, outside the idler and motor blocks."),
 ]
 ICON_NAME = {"junction_a": "junction A", "junction_c": "junction C", "right_a": "right A", "tray": "tray (3)",
-             "carriage_arm": "carriage arm", "x_flag": "X flag", "x_anchor": "X anchor", "board": "endstop board",
+             "carriage_arm": "carriage arm", "y_hook": "Y hook", "x_spacer": "anchor spacer", "x_flag": "X flag", "x_anchor": "X anchor", "board": "endstop board",
              "chain_end": "chain end piece", "pin": "4 mm rod 26"}
 
 
@@ -112,8 +112,8 @@ with PdfPages(OUT) as pdf:
     # inventory
     fig = page(); t = mm_axes(fig, 0, 0, W, H)
     t.text(10, H - 10, "What you need", fontsize=22, weight="bold", va="top", color="#203060")
-    inv = [("junction_a", 1), ("junction_c", 1), ("right_a", 1), ("tray", 1), ("carriage_arm", 1), ("x_flag", 1),
-           ("x_anchor", 1), ("board", 2), ("chain_end", 4), ("pin", 4)]
+    inv = [("junction_a", 1), ("junction_c", 1), ("right_a", 1), ("tray", 1), ("carriage_arm", 1), ("y_hook", 1),
+           ("x_flag", 1), ("x_anchor", 1), ("x_spacer", 1), ("board", 2), ("chain_end", 4), ("pin", 4)]
     for i, (name, k) in enumerate(inv):
         cx, cy = 10 + (i % 5) * 38, H - 62 - (i // 5) * 40
         iax = fig.add_axes([cx / W, cy / H, 34 / W, 27 / H]); iax.imshow(mpimg.imread(f"{S}/icon_{name}.png")); iax.axis("off")
@@ -121,7 +121,7 @@ with PdfPages(OUT) as pdf:
     sax = mm_axes(fig, 200, 20, 95, 170)
     sax.text(0, 166, "Screws (1:1)", fontsize=11, weight="bold", va="top")
     for j, (lab, d, L, k) in enumerate([("M3x8", 3, 8, 8), ("M3x10", 3, 10, 12), ("M3x12", 3, 12, 2), ("M3x16 + nut", 3, 16, 1),
-                                         ("M3x20", 3, 20, 4), ("M3x25", 3, 25, 2), ("M5x10", 5, 10, 1)]):
+                                         ("M3x20", 3, 20, 5), ("M3x25", 3, 25, 2), ("M5x30", 5, 30, 1)]):
         screw(sax, 2, 150 - j * 19, d, L, lab, k)
     t.text(10, 22, "Also: ~1 m + ~45 cm printed cable chain (17 mm wide), epoxy, M5 tap, 2.5 mm hex key.",
            fontsize=9, va="top")

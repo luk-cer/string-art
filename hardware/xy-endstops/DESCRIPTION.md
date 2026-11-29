@@ -33,9 +33,9 @@ gantry, so the pen-carriage cables never drag over the paper. Made to go with th
 | `xy_right_a` | 1 | base on the **right** gantry hex plate |
 | `xy_tray_left`, `xy_tray_middle`, `xy_tray_right` | 1 each | **tray version only** |
 | `xy_junction_b_2040` + `xy_right_b_2040` (or `_2020`) | 1 each | **extrusion versions only** (rail cradles) |
-| `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end |
-| `xy_y_hook` | 1 | the Y pusher tip: butts flat on the end of the arm's bar, 1× M3x20 through the bar (glue it too if it wiggles) |
-| `xy_x_flag` | 1 | on the idler block: the X switch hits it |
+| `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end + the finger bar. Prints on its back face (the side against the carriage) |
+| `xy_y_hook` | 1 | the Y pusher tip: straight piece butted flat on the end of the arm's bar, 1× M3x20 through the bar (glue it too if it wiggles) |
+| `xy_x_flag` | 1 | on the idler block: the X switch hits it. Slots let it sit 8-36 mm in front of the idler screws |
 | `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail |
 | `xy_x_spacer` | 1 | spacer between the rail end and the anchor, if the stand's foot sticks out past the rail end. Set `spacer_t` = how far the foot sticks out from the leg + 1 mm (default 16) |
 | `xy_x_anchor_idler` | (1) | the same, mirrored, for the **idler end**: use it if your X motor sits right at the rail end (stock ExtruH), so the motor-end hole can't be reached |
@@ -152,6 +152,7 @@ Home Z first, as cycle 1, so the pen is up before X/Y move. Then enable `soft_li
 The parametric OpenSCAD file is `xy_endstops_chains.scad`; choose `part=` and `y_rail=`. Useful parameters:
 - `back_u`: carriage back plate position;
 - `flag_slot`: X flag reach;
+- `spacer_t`: X anchor spacer thickness (foot overhang past the rail end + 1 mm, 0 = none);
 - `tray_v`: segment lengths;
 - `pin_d`, `pin_len`: joint pins.
 

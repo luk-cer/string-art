@@ -14,5 +14,5 @@ wait
 (cd render && sh build_renders.sh && sh build_steps.sh)
 cp DESCRIPTION.md $F out/
 rm -f xy_endstops_chains.zip
-python -c "import zipfile,glob; z=zipfile.ZipFile('xy_endstops_chains.zip','w',zipfile.ZIP_DEFLATED); [z.write(f) for f in sorted(glob.glob('out/**/*.stl',recursive=True)+['out/DESCRIPTION.md','out/xy_endstops_chains.scad','out/xy_endstops_assembly.pdf'])]"
+python -c "import zipfile,glob; z=zipfile.ZipFile('xy_endstops_chains.zip','w',zipfile.ZIP_DEFLATED); [z.write(f) for f in sorted(glob.glob('out/[t2]*/*.stl')+['out/DESCRIPTION.md','out/xy_endstops_chains.scad','out/xy_endstops_assembly.pdf'])]"
 echo "done: out/ and xy_endstops_chains.zip"

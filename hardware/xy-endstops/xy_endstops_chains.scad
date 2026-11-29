@@ -10,9 +10,13 @@
                       segments joined by 2 pins of 4 mm rod x 26 mm per joint (print 4.0, drill 4.1, epoxy);
                       Y chain fixed end on the channel floor at the left end
       carriage_arm  - on the carriage back plate (2x M3x12 into the free ends of the cross-screw pilots):
-                      Y chain moving end + Y pusher (M3x16 + lock nut, adjust so it clicks ~1-2 mm before the stop)
-      x_flag        - on the home-end idler block top (2 of its screws, M3 +5 mm longer): X striker, 26 mm slots
+                      Y chain moving end + the finger bar; prints on its back face
+      y_hook        - Y pusher tip, butted flat on the bar end, 1x M3x20 through the bar (head sunk);
+                      M3x16 + lock nut as the pusher, adjust so it clicks ~1-2 mm before the stop
+      x_flag        - on the home-end idler block top (2 of its screws, M3 +5 mm longer): X striker, slots 8..36 mm
       x_anchor      - X chain fixed end at the board end: M5 into the left long rail's end hole (tap M5)
+      x_spacer      - between the rail end and x_anchor when the stand's foot sticks out past the rail end:
+                      spacer_t = foot overhang + 1 (default 16), M5 = 10 + spacer_t
       x_anchor_idler - the same, mirrored, for the idler end (stock ExtruH: the X motor blocks the motor-end rail hole)
     Chains: X ~1 m (71 cm + ~35 cm), Y ~45 cm. End pieces: 2x M3 at 8 mm, fixed (straight) ends at the
     fixed points, bending ends at the moving ends.
