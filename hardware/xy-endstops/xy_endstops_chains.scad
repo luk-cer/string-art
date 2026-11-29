@@ -76,6 +76,16 @@ module rbox(p, s, r = 3) {
 }
 // 2D: round the convex corners of a shape
 module round2d(r = 3) offset(r = r) offset(delta = -r) children();
+// 2D: round convex corners (r) and fillet concave ones (f): blocks built from one outline join flush
+module rnd(r = 4, f = 2) offset(r = -f) offset(r = f) offset(r = r) offset(delta = -r) children();
+module rsq(x0, y0, x1, y1) translate([x0, y0]) square([x1 - x0, y1 - y0]);
+module zext(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0) children();
+
+// rail-support outlines (u, v): riser over the hex plate, Y chain pad block, rail cradle
+module riser2d()  rsq(-26, 2, -14, 26);
+module pad2d()    rsq(-56, 2, -26, rail_v0);
+module cradle2d() rsq(rail_u[0] - 2, 2, -26, 46);
+module lips(v0, v1) for (u = [rail_u[0] - 2, rail_u[1]]) translate([u, v0, rail_z - 0.01]) cube([2, v1 - v0, 7]);
 
 function sw_holes_x() = [for (v = x_hole_v) [x_edge_u - edge_hole, v]];
 function sw_holes_y() = [for (u = y_hole_u) [u, y_edge_v - edge_hole]];
@@ -84,24 +94,28 @@ module junction() {
     difference() {
         union() {
             // base on the hex plate
-            translate([0, 0, base_z0]) linear_extrude(base_z1 - base_z0) round2d(3) hull() {
-                for (h = hex_holes) translate(h) circle(r = 5.5);
-                for (h = concat(sw_holes_x(), sw_holes_y())) translate(h) circle(r = 4.5);
-                translate([-26, 2]) square([12, 24]);
-                translate([xarm_u[0], 0.5]) square([xarm_u[1] - xarm_u[0], 9.5]);
+            // base on the hex plate (square where the riser and X arm stand on it, so those faces run flush)
+            zext(base_z0, base_z1) union() {
+                round2d(3) hull() {
+                    for (h = hex_holes) translate(h) circle(r = 5.5);
+                    for (h = concat(sw_holes_x(), sw_holes_y())) translate(h) circle(r = 4.5);
+                    riser2d();
+                    rsq(xarm_u[0], 0.5, xarm_u[1], 10);
+                }
+                riser2d();
+                rsq(xarm_u[0], 0.5, xarm_u[1], 10);
             }
             // switch standoffs
             for (h = concat(sw_holes_x(), sw_holes_y())) translate([h[0], h[1], base_z1 - 0.01]) cylinder(d = 7, h = standoff + 0.01);
-            // riser (over the hex plate) up to the rail level
-            rbox([-26, 2, base_z1 - 0.01], [12, 24, rail_z - base_z1 + 0.01], 3);
-            // rail cradle + Y chain fixed-end pad block
-            rbox([rail_u[0] - 2, 2, up_z], [-26 - rail_u[0] + 2, 44, rail_z - up_z], 4);
-            rbox([-56, 2, up_z], [30, rail_v0 - 2, rail_z + 20 - up_z], 4);
-            // rail locating lips (front/back of the rail)
-            for (u = [rail_u[0] - 2, rail_u[1]]) rbox([u, rail_v0, rail_z - 0.01], [2, 46 - rail_v0, 7], 1);
-            // X chain arm out over the belts (+ rib on top)
+            // riser + rail cradle + Y chain pad block: one outline per height, rounded as a whole
+            zext(base_z1 - 0.01, up_z + 0.01) intersection() { rnd(4, 2) union() { riser2d(); pad2d(); cradle2d(); }; rsq(-26, -20, 60, 60); }
+            zext(up_z, rail_z) rnd(4, 2) union() { riser2d(); pad2d(); cradle2d(); }
+            zext(rail_z - 0.01, rail_z + 20) rnd(4, 2) union() { riser2d(); pad2d(); }
+            // rail locating lips, trimmed to the rounded cradle outline
+            intersection() { lips(rail_v0, 46); zext(rail_z - 1, rail_z + 8) rnd(4, 2) union() { pad2d(); cradle2d(); } }
+            // X chain arm out over the belts (+ rib on top); flush slab down onto the base
             rbox([xarm_u[0], xarm_v0, up_z], [xarm_u[1] - xarm_u[0], 10 - xarm_v0, rail_z - up_z], 5);
-            rbox([xarm_u[0], 0.5, base_z1 - 0.01], [xarm_u[1] - xarm_u[0], 9.5, up_z - base_z1 + 0.02], 3);
+            translate([xarm_u[0], 0.5, base_z1 - 0.01]) cube([xarm_u[1] - xarm_u[0], 9.5, up_z - base_z1 + 0.02]);
             hull() {
                 rbox([-6, xarm_v0 + 4, rail_z - 0.01], [4, 4, 1], 2);
                 rbox([-6, 0, rail_z - 0.01], [4, 10, 9], 2);
@@ -130,13 +144,13 @@ module junction() {
 module right_bracket() {        // mirror of the junction's rail support, on the right hex plate
     translate([0, gantry_len, 0]) mirror([0, 1, 0]) difference() {
         union() {
-            translate([0, 0, base_z0]) linear_extrude(base_z1 - base_z0) round2d(3) hull() {
-                for (h = hex_holes) translate(h) circle(r = 5.5);
-                translate([-26, 2]) square([12, 24]);
+            zext(base_z0, base_z1) union() {
+                round2d(3) hull() { for (h = hex_holes) translate(h) circle(r = 5.5); riser2d(); }
+                riser2d();
             }
-            rbox([-26, 2, base_z1 - 0.01], [12, 24, rail_z - base_z1 + 0.01], 3);
-            rbox([rail_u[0] - 2, 2, up_z], [-26 - rail_u[0] + 2, 44, rail_z - up_z], 4);
-            for (u = [rail_u[0] - 2, rail_u[1]]) rbox([u, 2, rail_z - 0.01], [2, 44, 7], 1);
+            zext(base_z1 - 0.01, up_z + 0.01) intersection() { rnd(4, 2) union() { riser2d(); cradle2d(); }; rsq(-26, -20, 60, 60); }
+            zext(up_z, rail_z) rnd(4, 2) union() { riser2d(); cradle2d(); }
+            intersection() { lips(2, 46); zext(rail_z - 1, rail_z + 8) rnd(4, 2) cradle2d(); }
         }
         for (h = hex_holes) m3_cb(h[0], h[1], base_z1, base_z1 - base_z0 + 1, 3);
         for (p = hex_pts) translate([p[0], p[1], base_z0 - 1]) cylinder(d = 8, h = 3);
@@ -159,8 +173,9 @@ module carriage_arm() {
                 rbox([arm_col[0], -arm_w, pad_z - 14], [3, 2 * arm_w, 14], 1.4);
                 rbox([-32, -arm_w, pad_z - 0.01], [3, 2 * arm_w, 0.01], 1.4);
             }
-            // pusher finger toward the Y switch (rounded tip)
-            rbox([arm_col[0], finger_v, 99], [arm_col[1] - arm_col[0], -arm_w - finger_v + 3, 6], 4);
+            // pusher finger toward the Y switch: rounded tip, flush (square) where it enters the column
+            rbox([arm_col[0], finger_v, 99], [arm_col[1] - arm_col[0], 12, 6], 4);
+            translate([arm_col[0], finger_v + 4, 99]) cube([arm_col[1] - arm_col[0], -arm_w - finger_v - 4 + 4, 6]);
         }
         // 2x M3x12 into the back plate pilots, heads in counterbores on the outer face
         for (s = [-1, 1]) translate([arm_col[0] - 1, s * back_hole_dv, back_hole_z]) rotate([0, 90, 0]) {
@@ -194,9 +209,11 @@ module x_anchor() {
     pad_t = 7;
     difference() {
         union() {
-            rbox([-5, xchain_v - ch_w / 2 - 4, 0], [5, 24 - xchain_v + ch_w / 2 + 2, 12], 2.4);   // low strip
-            rbox([-5, -2, 0], [5, 24, 55], 2.4);                                    // ear on the rail end face
-            rbox([-5, xchain_v - ch_w / 2 - 4, 0], [33, ch_w + 8, pad_t], 5);       // floor pad beside the motor
+            // one outline per height: floor pad + strip (0..pad_t), strip (..12), ear on the rail end face (..55)
+            v0 = xchain_v - ch_w / 2 - 4;
+            zext(0, pad_t) rnd(2.4, 0.01) union() { rsq(-5, v0, 0, 22); rsq(-5, v0, 28, v0 + ch_w + 8); }
+            zext(pad_t - 0.01, 12) rnd(2.4, 0.01) union() { rsq(-5, v0, 0, 22); }
+            zext(12 - 0.01, 55) rnd(2.4, 0.01) rsq(-5, -2, 0, 22);
         }
         translate([-6, 10, 45]) rotate([0, 90, 0]) { cylinder(d = 5.5, h = 10); }   // M5 into the rail end hole
         for (i = [0, 1]) pilot(2 + ch_hole_end + i * ch_hole_sp, xchain_v, pad_t - 6, 2.5, 7);
