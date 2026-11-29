@@ -36,6 +36,7 @@ gantry, so the pen-carriage cables never drag over the paper. Made to go with th
 | `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end + Y pusher |
 | `xy_x_flag` | 1 | on the idler block: the X switch hits it |
 | `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail |
+| `xy_x_anchor_idler` | (1) | the same, mirrored, for the **idler end**: use it if your X motor sits right at the rail end (stock ExtruH), so the motor-end hole can't be reached |
 
 Ready-made plates for a 220 × 220 bed (Creality K1C):
 - `xy_plate1_k1c_<tray|2040|2020>`
@@ -95,7 +96,8 @@ its top. Screw the M3x16 pusher + nut into the arm's L tip.
 slots. Leave them loose for now.
 
 **7. X chain** (about 1 m):
-1. Tap the left long rail's end hole M5 (motor end) and screw on `x_anchor` with M5x10.
+1. Tap the left long rail's end hole M5 and screw on the anchor with M5x10: `x_anchor` at the motor end, or
+   `x_anchor_idler` at the idler end if the X motor sits right at the motor end.
 2. **Fixed end:** the straight end piece goes on the anchor's floor pad.
 3. **Moving end:** the bending end piece goes under junction C's arm.
 
