@@ -34,7 +34,7 @@ gantry, so the pen-carriage cables never drag over the paper. Made to go with th
 | `xy_tray_left`, `xy_tray_middle`, `xy_tray_right` | 1 each | **tray version only** |
 | `xy_junction_b_2040` + `xy_right_b_2040` (or `_2020`) | 1 each | **extrusion versions only** (rail cradles) |
 | `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end |
-| `xy_y_finger` | 1 | the Y pusher: flat L that slides into the arm's slot, 1× M3x25 from the other side |
+| `xy_y_hook` | 1 | the Y pusher tip: butts flat on the end of the arm's bar, 1× M3x20 through the bar (glue it too if it wiggles) |
 | `xy_x_flag` | 1 | on the idler block: the X switch hits it |
 | `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail |
 | `xy_x_spacer` | 1 | spacer between the rail end and the anchor, if the stand's foot sticks out past the rail end. Set `spacer_t` = how far the foot sticks out from the leg + 1 mm (default 16) |
@@ -54,7 +54,7 @@ Use PETG or ASA, not PLA, for the tray: PLA slowly sags under a constant load.
 | 4 | M3x10 | endstop boards (self-tapped into the standoffs) |
 | 2 | M3x12 | carriage arm to the pen carriage back plate |
 | 1 | M3x16 + nut | Y pusher (the nut locks it) |
-| 1 | M3x25 | Y finger into the carriage arm |
+| 1 | M3x20 | Y hook onto the carriage arm's bar |
 | 2 | M3 idler screws, 5 mm longer than the ones fitted (stock M3x20 → M3x25) | X flag |
 | 1 | M5x10 (M5x30 with the 16 mm spacer) + M5 tap | X anchor into the rail end hole |
 | 8 | M3x8 | cable chain end pieces (2 per end) |
@@ -91,7 +91,7 @@ Push the gantry and pen carriage by hand. On the DLC32, `$MD` switches the motor
    drop-in T-nuts in its bottom slot(s).
 
 **4. Pen carriage:** screw `carriage_arm` onto the carriage back plate, 2× M3x12, into the two free holes near
-its top. Slide `y_finger` into the slot in the arm (L tip pointing toward the carriage's outer side) and fix it with 1× M3x25 from the arm's other face, head sunk. Screw the M3x16 pusher + nut into the finger's L tip.
+its top. Screw `y_hook` onto the end of the arm's bar (it points toward the carriage's front) with 1× M3x20 from the bar's outer face, head sunk. Screw the M3x16 pusher + nut into the hook's tip.
 
 **5. Y chain** (about 45 cm):
 - **Fixed end:** the straight end piece goes at the left end of the tray or rail, 2× M3x8.
