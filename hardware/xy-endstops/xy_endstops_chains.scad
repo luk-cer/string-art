@@ -313,7 +313,7 @@ module x_flag() {
 // One flat slab (u -5..0, outline in the v-z plane) + the floor pad: prints flat on its back, no supports.
 foot_clear_v = 32;      // column inner face, mm outside the rail's outer face (stock ExtruH foot: 15)
 rail_bot = 35;          // rail underside = top of the foot
-anc_t = 8;              // slab thickness (u)
+anc_t = 5;              // slab thickness (u): it sits in the gap between the rail end and the X motor (5 fits)
 module x_anchor() {
     pad_t = 7;
     v0 = xchain_v - ch_w / 2 - 4;
