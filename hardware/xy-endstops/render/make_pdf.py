@@ -32,8 +32,8 @@ STEPS = [
      "Straight end piece on the tray floor, bending end piece under the arm."),
     (9, "X flag on the idler block", [("x_flag", 1)], [("M3x25", 3, 25, 2)],
      "Replace the 2 idler-top screws nearest the gantry. Leave loose until step 12."),
-    (10, "X anchor + X chain fixed end", [("x_anchor", 1), ("chain_end", 1)], [("M5x10", 5, 10, 1), ("M3x8", 3, 8, 2)],
-     "Tap the left rail's end hole M5. Motor in line with the rail end (stock ExtruH)? Use x_anchor_idler at the idler end."),
+    (10, "X anchor + X chain fixed end", [("x_anchor", 1), ("chain_end", 1)], [("M5x30", 5, 30, 1), ("M3x8", 3, 8, 2)],
+     "Tap the left rail's end hole M5. Spacer behind the anchor if the stand's foot sticks out. Motor in line with the rail end (stock ExtruH)? Use x_anchor_idler at the idler end."),
     (11, "X chain moving end (~1 m chain)", [("chain_end", 1)], [("M3x8", 3, 8, 2)],
      "Bending end piece under the X arm. The chain lies beside the rail, outside the idler and motor blocks."),
 ]

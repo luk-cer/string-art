@@ -48,7 +48,7 @@ module our_parts(dx, vc) {
         translate([xb, ch_w, zlo + ch_h / 2 + Rx]) chain_bend(Rx, true);
     }
     color("Khaki") translate([709 + 6 - flag_reach, 20, 81]) x_flag();          // on the home-end idler top
-    color("Tan") translate([motorEndSpc, 20, 0]) x_anchor();                    // board-end rail end
+    color("Tan") translate([motorEndSpc, 20, 0]) x_anchor_set();                    // board-end rail end
     translate([171 + dx, 20 + vc, 70]) v7_lift();                               // pen lift on the carriage face
 }
 motorEndSpc = 50;

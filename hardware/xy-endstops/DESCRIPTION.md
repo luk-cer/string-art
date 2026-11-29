@@ -35,7 +35,8 @@ gantry, so the pen-carriage cables never drag over the paper. Made to go with th
 | `xy_junction_b_2040` + `xy_right_b_2040` (or `_2020`) | 1 each | **extrusion versions only** (rail cradles) |
 | `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end + Y pusher |
 | `xy_x_flag` | 1 | on the idler block: the X switch hits it |
-| `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail; bridges over the stand's foot (nothing below the rail within 32 mm of it, `foot_clear_v`) |
+| `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail |
+| `xy_x_spacer` | 1 | spacer between the rail end and the anchor, if the stand's foot sticks out past the rail end. Set `spacer_t` = how far the foot sticks out from the leg + 1 mm (default 16) |
 | `xy_x_anchor_idler` | (1) | the same, mirrored, for the **idler end**: use it if your X motor sits right at the rail end (stock ExtruH), so the motor-end hole can't be reached |
 
 Ready-made plates for a 220 × 220 bed (Creality K1C):
@@ -53,7 +54,7 @@ Use PETG or ASA, not PLA, for the tray: PLA slowly sags under a constant load.
 | 2 | M3x12 | carriage arm to the pen carriage back plate |
 | 1 | M3x16 + nut | Y pusher (the nut locks it) |
 | 2 | M3 idler screws, 5 mm longer than the ones fitted (stock M3x20 → M3x25) | X flag |
-| 1 | M5x10 + M5 tap | X anchor into the rail end hole |
+| 1 | M5x10 (M5x30 with the 16 mm spacer) + M5 tap | X anchor into the rail end hole |
 | 8 | M3x8 | cable chain end pieces (2 per end) |
 | 4 | M3x20 | **tray:** risers to junction A / right A |
 | 4 × 26 mm | 4 mm rod (steel or brass) + epoxy | **tray:** segment joints |
@@ -98,7 +99,7 @@ its top. Screw the M3x16 pusher + nut into the arm's L tip.
 slots. Leave them loose for now.
 
 **7. X chain** (about 1 m):
-1. Tap the left long rail's end hole M5 and screw on the anchor with M5x10: `x_anchor` at the motor end, or
+1. Tap the left long rail's end hole M5 and screw on the anchor with M5x10 (with the spacer: M5 × 10 + spacer thickness, e.g. M5x30 for 16 mm): `x_anchor` at the motor end, or
    `x_anchor_idler` at the idler end if the X motor sits right at the motor end.
 2. **Fixed end:** the straight end piece goes on the anchor's floor pad.
 3. **Moving end:** the bending end piece goes under junction C's arm.
