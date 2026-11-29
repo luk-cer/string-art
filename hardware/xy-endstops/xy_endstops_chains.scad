@@ -25,7 +25,7 @@
 
     y_rail = tray | 2040 | 2020   (2040/2020: junction_b + right_b cradles instead of the tray segments)
     part = assembly | junction_a | junction_c | right_a | tray_left | tray_middle | tray_right | junction_b | right_b |
-           carriage_arm | x_flag | x_anchor | x_anchor_idler | print | print2
+           carriage_arm | x_flag | x_anchor | x_anchor_idler | x_spacer | print | print2
 */
 
 part = "assembly";
@@ -308,30 +308,31 @@ module x_flag() {
 }
 
 // X chain fixed end at the board end; local: u = 0 at the rail end face (rail toward +u), v as above, z floor
-// It bridges over the stand's foot: below the rail (z < 35) nothing comes closer than foot_clear_v to the
-// rail's outer face, so a foot that sticks out past the rail end or to the side is left free.
-// One flat slab (u -5..0, outline in the v-z plane) + the floor pad: prints flat on its back, no supports.
-foot_clear_v = 32;      // column inner face, mm outside the rail's outer face (stock ExtruH foot: 15)
-rail_bot = 35;          // rail underside = top of the foot
-anc_t = 5;              // slab thickness (u): it sits in the gap between the rail end and the X motor (5 fits)
 module x_anchor() {
     pad_t = 7;
-    v0 = xchain_v - ch_w / 2 - 4;
-    vc0 = -foot_clear_v - 10;                       // column v range: vc0 .. -foot_clear_v
     difference() {
         union() {
-            translate([-anc_t, 0, 0]) rotate([90, 0, 90]) linear_extrude(anc_t) rnd(2.4, 6) union() {
-                rsq(-2, rail_bot, 22, 55);                       // ear on the rail end face
-                rsq(vc0, rail_bot + 3, 22, 55);                  // bridge over the foot
-                rsq(vc0, 0, -foot_clear_v, 55);                  // column down outside the foot
-                rsq(v0, 0, -foot_clear_v, 12);                   // floor strip out to the chain pad
-            }
-            zext(0, pad_t) rnd(2.4, 0.01) rsq(-anc_t, v0, 28, v0 + ch_w + 8);   // chain pad
+            // one outline per height: floor pad + strip (0..pad_t), strip (..12), ear on the rail end face (..55)
+            v0 = xchain_v - ch_w / 2 - 4;
+            zext(0, pad_t) rnd(2.4, 0.01) union() { rsq(-5, v0, 0, 22); rsq(-5, v0, 28, v0 + ch_w + 8); }
+            zext(pad_t - 0.01, 12) rnd(2.4, 0.01) union() { rsq(-5, v0, 0, 22); }
+            zext(12 - 0.01, 55) rnd(2.4, 0.01) rsq(-5, -2, 0, 22);
         }
-        translate([-anc_t - 1, 10, 45]) rotate([0, 90, 0]) { cylinder(d = 5.5, h = anc_t + 2); }   // M5 into the rail end hole
+        translate([-6, 10, 45]) rotate([0, 90, 0]) { cylinder(d = 5.5, h = 10); }   // M5 into the rail end hole
         for (i = [0, 1]) pilot(2 + ch_hole_end + i * ch_hole_sp, xchain_v, pad_t - 6, 2.5, 7);
     }
 }
+
+// Spacer between the rail end and the X anchor, for stands whose foot sticks out past the rail end:
+// set spacer_t = how far the foot sticks out from the leg + 1 (0 = no spacer). M5 then = 10 + spacer_t (round up).
+spacer_t = 16;
+module x_spacer() {                // placed: u -spacer_t..0 on the rail end face (the anchor moves out by spacer_t)
+    if (spacer_t > 0) difference() {
+        translate([-spacer_t, 0, 0]) rotate([90, 0, 90]) linear_extrude(spacer_t) rnd(3, 0.01) rsq(-2, 35, 22, 55);
+        translate([-spacer_t - 1, 10, 45]) rotate([0, 90, 0]) cylinder(d = 5.5, h = spacer_t + 2);
+    }
+}
+module x_anchor_set() { x_spacer(); translate([-spacer_t, 0, 0]) x_anchor(); }
 
 // ---------------- reference geometry ----------------
 module endstop_board(edge_dir) {   // generic: drawn by the callers
@@ -396,8 +397,9 @@ module print_layout() {          // plate 1: tray segments (or rail cradles) + j
 }
 module print_layout2() {         // plate 2: carriage arm, X anchor, X flag
     translate([61.9, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();
-    translate([105, 88, anc_t]) rotate([0, -90, 0]) x_anchor();
+    translate([105, 88, 5]) rotate([0, -90, 0]) x_anchor();
     translate([115, 13, 0]) x_flag();
+    translate([150, 120, 0]) rotate([0, 0, 90]) translate([0, 0, spacer_t]) rotate([0, -90, 0]) x_spacer();
     %translate([0, 0, -1]) cube([220, 220, 1]);
 }
 
@@ -412,7 +414,8 @@ else if (part == "junction_c") translate([0, 0, -up_z]) junction_c();
 else if (part == "right_a") translate([0, -gantry_len, -base_z0]) right_a();
 else if (part == "carriage_arm") rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();      // +v face on the bed
 else if (part == "x_flag") x_flag();
-else if (part == "x_anchor") translate([0, 0, anc_t]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
-else if (part == "x_anchor_idler") mirror([0, 1, 0]) translate([0, 0, anc_t]) rotate([0, -90, 0]) x_anchor();   // mirrored: for the idler end
+else if (part == "x_spacer") translate([0, 0, spacer_t]) rotate([0, -90, 0]) x_spacer();
+else if (part == "x_anchor") translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
+else if (part == "x_anchor_idler") mirror([0, 1, 0]) translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();   // mirrored: for the idler end
 else if (part == "print") print_layout();
 else if (part == "print2") print_layout2();

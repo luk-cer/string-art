@@ -109,7 +109,7 @@ module scene(s) {
     }
     if (s == 10) {                    // X anchor + X chain fixed end
         %ex_rail_end();
-        color("Tan") translate([-100 - ex, 0, 0]) x_anchor();
+        color("Tan") translate([-100 - ex, 0, 0]) x_anchor_set();
         screw(10, [-100 - ex - 25, 10, 45], [1, 0, 0]);
         color("OrangeRed") translate([-100 + 2, xchain_v - ch_w / 2, 7 + ex]) cube([28.6, ch_w, 6]);
         for (k = [0, 1]) screw(8, [-100 + 2 + ch_hole_end + k * ch_hole_sp, xchain_v, 7 + ex + 20]);
