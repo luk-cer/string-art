@@ -1,0 +1,255 @@
+/*  X/Y endstops + cable chains for the ExtruH plotter (MKS DLC32, homing to the top-left corner)
+    -----------------------------------------------------------------------------------------
+    Parts:
+      junction      - on the LEFT gantry hex plate (3x M3 into ExtruH's free cable-clip pilots):
+                      X switch (lever -> X flag on the idler), Y switch (lever -> pusher on the carriage arm),
+                      X chain moving end (arm out over the belts), Y chain fixed end + left end of the Y-chain rail
+      right_bracket - on the RIGHT hex plate: right end of the Y-chain rail
+      carriage_arm  - on the carriage back plate (2x M3x12 into the free ends of the cross-screw pilots):
+                      Y chain moving end + Y pusher (M3x16 + lock nut, adjust so it clicks ~1-2 mm before the stop)
+      x_flag        - on the home-end idler block top (2 of its screws, M3 +5 mm longer): X striker, slotted
+      x_anchor      - X chain fixed end at the board end: M5 into the left long rail's end hole (tap M5)
+    Y-chain rail: the spare 2040 (500 mm), lying flat behind the gantry, 105..125 mm above the floor.
+    Chains: X ~1 m (71 cm + ~35 cm), Y ~45 cm. End pieces: 2x M3 at 8 mm, fixed (straight) ends at the
+    fixed points, bending ends at the moving ends.
+
+    Coordinates (left gantry end, ExtruH values, checked against the tape photos):
+      u = along the long rails, + toward HOME (X-); gantry centre u = 0
+      v = along the gantry, 0 = outer edge of the left long rail (= gantry end), + toward the right (Y+)
+      z = above the floor: long rail 35..55, gantry 60..80, hex plate top 86, board-end motor block top ~93
+    Rule: anything behind the gantry (u < -26) stays above z 97 so it passes over the board-end motor block.
+
+    part = assembly | junction | right_bracket | carriage_arm | x_flag | x_anchor | print
+*/
+
+part = "assembly";
+$fn = 40;
+
+// ---------------- machine ----------------
+hex_top    = 86;
+hex_pts    = [[-20, 13], [20, 13], [-20, 30], [20, 30], [0, 6], [0, 40]];   // hex plate hull circles (r 6) = screws
+hex_holes  = [[7.5, 15], [-8, 14.5], [7.5, 30.5]];                         // free M3 pilots (cable clip)
+gantry_len = 500;
+back_u     = -16.3;     // outer face of the carriage back plate - MEASURE (gantry back face + ~6.3)
+back_hole_z = 85.9;     // its two free pilots (ends of the cross screws), 10 mm apart
+back_hole_dv = 5;
+
+// ---------------- endstop board (same as the Z one, see stepper_pen_lift_v7) ----------------
+pcb_l = 39.4; pcb_h = 16.45; pcb_t = 1.6; sw_body_t = 6.4;
+hole_sp = 18.9; edge_hole = 1.53 + 3.4 / 2; hole_end = 3.8; lever_drop = 4; standoff = 2.5;
+
+// ---------------- chain ----------------
+ch_w = 17; ch_h = 14.3;
+ch_hole_sp = 8; ch_hole_end = 4.1;      // end piece: first hole 4.1 from its far end, second 8 further
+
+// ---------------- layout ----------------
+base_z0 = 88; base_z1 = 95;             // junction base plate (heads of the hex screws sit in pockets below)
+up_z = 97;                              // underside of everything behind the gantry / out over the belts
+rail_u = [-72, -32]; rail_z = 105; rail_v0 = 30; rail_len = 500;
+ychain_u = -42;                         // chain centre over the rail's inner top slot
+// X switch: lying flat, lever edge facing +u (home), lever ~z 102
+x_edge_u = 30.45; x_hole_v = [5, 5 + hole_sp];   // hole0 = lever tip end
+// Y switch: lying flat, lever edge facing +v (carriage), hole0 = lever tip end
+y_edge_v = 44; y_hole_u = [-21.4, -21.4 + hole_sp];
+// X chain moving end: arm out over the belts
+xarm_u = [-16, 8]; xchain_v = -70.5; xarm_v0 = -79;
+// carriage arm
+arm_w = 12;                             // half width (v)
+arm_col = [back_u - 10, back_u];        // column (u)
+ch_R = 25;                              // Y chain bend radius used for the arm height
+pad_z = rail_z + 20 + ch_h / 2 + 2 * ch_R + ch_h / 2;   // underside of the arm's top pad
+finger_v = -36;                         // pusher finger end (v from the carriage centre)
+
+echo(str("carriage arm pad underside z ", pad_z));
+
+// ==================================================================
+module m3_cb(x, y, ztop, depth, cb = 3) {    // vertical M3 clearance + head counterbore from the top
+    translate([x, y, ztop - depth - 1]) cylinder(d = 3.3, h = depth + 2);
+    translate([x, y, ztop - cb]) cylinder(d = 6.2, h = cb + 1);
+}
+module pilot(x, y, z0, d = 2.5, h = 9) translate([x, y, z0]) cylinder(d = d, h = h);
+
+function sw_holes_x() = [for (v = x_hole_v) [x_edge_u - edge_hole, v]];
+function sw_holes_y() = [for (u = y_hole_u) [u, y_edge_v - edge_hole]];
+
+module junction() {
+    difference() {
+        union() {
+            // base on the hex plate
+            translate([0, 0, base_z0]) linear_extrude(base_z1 - base_z0) hull() {
+                for (h = hex_holes) translate(h) circle(r = 5.5);
+                for (h = concat(sw_holes_x(), sw_holes_y())) translate(h) circle(r = 4.5);
+                translate([-26, 2]) square([12, 24]);
+                translate([xarm_u[0], 0.5]) square([xarm_u[1] - xarm_u[0], 9.5]);
+            }
+            // switch standoffs
+            for (h = concat(sw_holes_x(), sw_holes_y())) translate([h[0], h[1], base_z1 - 0.01]) cylinder(d = 7, h = standoff + 0.01);
+            // riser (over the hex plate) up to the rail level
+            translate([-26, 2, base_z1 - 0.01]) cube([12, 24, rail_z - base_z1 + 0.01]);
+            // rail cradle + Y chain fixed-end pad block
+            translate([rail_u[0] - 2, 2, up_z]) cube([-26 - rail_u[0] + 2, 44, rail_z - up_z]);
+            translate([-56, 2, up_z]) cube([30, rail_v0 - 2, rail_z + 20 - up_z]);
+            // rail locating lips (front/back of the rail)
+            for (u = [rail_u[0] - 2, rail_u[1]]) translate([u, rail_v0, rail_z - 0.01]) cube([2, 46 - rail_v0, 7]);
+            // X chain arm out over the belts (+ rib on top)
+            translate([xarm_u[0], xarm_v0, up_z]) cube([xarm_u[1] - xarm_u[0], 10 - xarm_v0, rail_z - up_z]);
+            translate([xarm_u[0], 0.5, base_z1 - 0.01]) cube([xarm_u[1] - xarm_u[0], 9.5, up_z - base_z1 + 0.02]);
+            hull() {
+                translate([-6, xarm_v0 + 4, rail_z - 0.01]) cube([4, 1, 1]);
+                translate([-6, 0, rail_z - 0.01]) cube([4, 10, 9]);
+            }
+        }
+        // hex plate fixing: M3x10, heads in counterbores
+        for (h = hex_holes) m3_cb(h[0], h[1], base_z1 - 3 + 3, base_z1 - base_z0 + 1, 3);
+        // pockets for the hex plate's own screw heads
+        for (p = hex_pts) translate([p[0], p[1], base_z0 - 1]) cylinder(d = 8, h = 3);
+        // switch screws: M3 self-tapped into the standoffs
+        for (h = concat(sw_holes_x(), sw_holes_y())) pilot(h[0], h[1], base_z1 + standoff - 9, 2.5, 10);
+        // rail: 2x M5 up into T-nuts in the bottom slots, heads from below
+        for (u = [-62, -42]) {
+            translate([u, 38, up_z - 1]) cylinder(d = 5.5, h = 20);
+            translate([u, 38, up_z - 1]) cylinder(d = 9.5, h = 4);
+        }
+        // Y chain fixed end: 2 M3 pilots on the pad (straight end piece, chain leaves toward +v)
+        for (i = [0, 1]) pilot(ychain_u, 2 + ch_hole_end + i * ch_hole_sp, rail_z + 20 - 8, 2.5, 9);
+        // X chain moving end: 2 M3 pilots under the arm end (bending end piece, chain leaves toward +u)
+        for (i = [0, 1]) pilot(xarm_u[0] + ch_hole_end + i * ch_hole_sp, xchain_v, up_z - 1, 2.5, 8);
+        // cable passage from the X chain to the Y chain (zip-tie slots)
+        for (v = [-40, -20]) translate([-14, v, up_z - 1]) cube([4, 3, 20]);
+    }
+}
+
+module right_bracket() {        // mirror of the junction's rail support, on the right hex plate
+    translate([0, gantry_len, 0]) mirror([0, 1, 0]) difference() {
+        union() {
+            translate([0, 0, base_z0]) linear_extrude(base_z1 - base_z0) hull() {
+                for (h = hex_holes) translate(h) circle(r = 5.5);
+                translate([-26, 2]) square([12, 24]);
+            }
+            translate([-26, 2, base_z1 - 0.01]) cube([12, 24, rail_z - base_z1 + 0.01]);
+            translate([rail_u[0] - 2, 2, up_z]) cube([-26 - rail_u[0] + 2, 44, rail_z - up_z]);
+            for (u = [rail_u[0] - 2, rail_u[1]]) translate([u, 2, rail_z - 0.01]) cube([2, 44, 7]);
+        }
+        for (h = hex_holes) m3_cb(h[0], h[1], base_z1, base_z1 - base_z0 + 1, 3);
+        for (p = hex_pts) translate([p[0], p[1], base_z0 - 1]) cylinder(d = 8, h = 3);
+        for (u = [-62, -42]) {
+            translate([u, 24, up_z - 1]) cylinder(d = 5.5, h = 20);
+            translate([u, 24, up_z - 1]) cylinder(d = 9.5, h = 4);
+        }
+    }
+}
+
+// carriage arm, local v = 0 at the carriage centre
+module carriage_arm() {
+    difference() {
+        union() {
+            // column on the back plate, up to the top pad
+            translate([arm_col[0], -arm_w, back_hole_z - 6]) cube([arm_col[1] - arm_col[0], 2 * arm_w, pad_z + 8 - back_hole_z + 6]);
+            // top pad over the Y chain
+            translate([ychain_u - ch_w / 2 - 1.5, -arm_w, pad_z]) cube([arm_col[1] - ychain_u + ch_w / 2 + 1.5, 2 * arm_w, 8]);
+            hull() {      // gusset (stays clear of the chain: u >= -32)
+                translate([arm_col[0], -arm_w, pad_z - 14]) cube([1, 2 * arm_w, 14]);
+                translate([-32, -arm_w, pad_z - 0.01]) cube([1, 2 * arm_w, 0.01]);
+            }
+            // pusher finger toward the Y switch
+            translate([arm_col[0], finger_v, 99]) cube([arm_col[1] - arm_col[0], -arm_w - finger_v + 0.01, 6]);
+        }
+        // 2x M3x12 into the back plate pilots, heads in counterbores on the outer face
+        for (s = [-1, 1]) translate([arm_col[0] - 1, s * back_hole_dv, back_hole_z]) rotate([0, 90, 0]) {
+            cylinder(d = 3.3, h = 20);
+            cylinder(d = 6.2, h = 5);
+        }
+        // Y chain moving end (bending end piece, chain leaves toward +v): pilots from below
+        for (i = [0, 1]) pilot(ychain_u, -arm_w + ch_hole_end + i * ch_hole_sp, pad_z - 1, 2.5, 8);
+        // pusher: M3x16 self-tapped along -v, lock nut
+        translate([(arm_col[0] + arm_col[1]) / 2, finger_v - 1, 102]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 14);
+    }
+}
+
+// X flag on the idler block top, local: u = 0 at the striking face, z = 0 on the idler top
+module x_flag() {
+    difference() {
+        union() {
+            translate([0, -5, 0]) cube([16, 30, 4]);
+            translate([0, -5, 0]) cube([4, 30, 26]);
+            for (v = [-5, 21]) hull() {            // side gussets
+                translate([0, v, 0]) cube([4, 4, 26]);
+                translate([0, v, 0]) cube([14, 4, 4]);
+            }
+        }
+        for (v = [0, 20]) hull() for (u = [7, 13]) translate([u, v, -1]) cylinder(d = 3.4, h = 6);
+    }
+}
+
+// X chain fixed end at the board end; local: u = 0 at the rail end face (rail toward +u), v as above, z floor
+module x_anchor() {
+    pad_t = 7;
+    difference() {
+        union() {
+            translate([-5, -2, 30]) cube([5, 24, 25]);                         // ear on the rail end face
+            translate([-5, xchain_v - ch_w / 2 - 4, 0]) cube([5, 24 - xchain_v + ch_w / 2 + 2, 12]);   // low strip
+            translate([-5, -2, 0]) cube([5, 24, 55]);
+            translate([-5, xchain_v - ch_w / 2 - 4, 0]) cube([33, ch_w + 8, pad_t]);   // floor pad beside the motor
+        }
+        translate([-6, 10, 45]) rotate([0, 90, 0]) { cylinder(d = 5.5, h = 10); }   // M5 into the rail end hole
+        for (i = [0, 1]) pilot(2 + ch_hole_end + i * ch_hole_sp, xchain_v, pad_t - 6, 2.5, 7);
+    }
+}
+
+// ---------------- reference geometry ----------------
+module endstop_board(edge_dir) {   // generic: drawn by the callers
+}
+module board_x() {                 // lying flat, lever edge at u = x_edge_u, hole0 at v = x_hole_v[0]
+    z = base_z1 + standoff;
+    color("Red") translate([x_edge_u - pcb_h, x_hole_v[0] - hole_end, z]) cube([pcb_h, pcb_l, pcb_t]);
+    color("Black") translate([x_edge_u - 10, x_hole_v[0] - 1, z + pcb_t]) cube([10, 20, sw_body_t]);
+    color("Silver") translate([x_edge_u, x_hole_v[0] - 1, z + pcb_t + sw_body_t / 2]) cube([lever_drop, 17, 0.6]);
+}
+module board_y() {
+    z = base_z1 + standoff;
+    color("Red") translate([y_hole_u[0] - hole_end, y_edge_v - pcb_h, z]) cube([pcb_l, pcb_h, pcb_t]);
+    color("Black") translate([y_hole_u[0] - 1, y_edge_v - 10, z + pcb_t]) cube([20, 10, sw_body_t]);
+    color("Silver") translate([y_hole_u[0] - 1, y_edge_v, z + pcb_t + sw_body_t / 2]) cube([17, lever_drop, 0.6]);
+}
+module chain_run(u, v0, v1, z) color("OrangeRed", 0.8) translate([u - ch_w / 2, min(v0, v1), z]) cube([ch_w, abs(v1 - v0), ch_h]);
+
+module assembly(vc = 140) {
+    // machine
+    %translate([-300, 0, 35]) cube([600, 40, 20]);                                  // left long rail
+    %translate([-300, gantry_len - 40, 35]) cube([600, 40, 20]);                    // right long rail
+    color("Gray") translate([-10, 0, 60]) cube([20, gantry_len, 20]);                // gantry
+    for (m = [0, 1]) color("Orange") translate([0, m * gantry_len, 0]) mirror([0, m, 0])
+        translate([0, 0, 80]) linear_extrude(6) hull() for (p = hex_pts) translate(p) circle(r = 6);
+    color("Peru") translate([back_u, vc - 26, 48]) cube([-back_u - 10, 52, 44]);    // carriage back plate (approx)
+    color("Peru") translate([10, vc - 26, 48]) cube([11, 52, 44]);                  // carriage front plate
+    color("DimGray") translate([-8.5, vc - 21, 98]) cube([23, 42, 42]);             // Z motor
+    color("SandyBrown", 0.5) translate([21, vc - 24, 10]) cube([30, 48, 140]);       // pen lift (approx)
+    color("DimGray") translate([rail_u[0], rail_v0, rail_z]) cube([40, rail_len, 20]); // Y-chain rail
+    color("SandyBrown") translate([39, -6, 55]) cube([40, 42, 26]);                 // idler block (approx)
+    // new parts
+    color("MediumSeaGreen") junction();
+    color("MediumSeaGreen") right_bracket();
+    color("Gold") translate([0, vc, 0]) carriage_arm();
+    color("Khaki") translate([x_edge_u + 2, 0, 81]) x_flag();
+    board_x(); board_y();
+    // chains (simplified)
+    chain_run(ychain_u, 2 + 26, vc + 60, rail_z + 20);
+    chain_run(ychain_u, vc - arm_w, vc + 60, pad_z - ch_h);
+    color("OrangeRed", 0.8) translate([xarm_u[0], xchain_v - ch_w / 2, up_z - ch_h]) cube([60, ch_w, ch_h]);
+}
+
+module print_layout() {
+    translate([0, 0, -base_z0]) junction();
+    translate([150, -gantry_len + 60, -base_z0]) right_bracket();
+    translate([-60, 120, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();
+    translate([-120, 0, 0]) x_flag();
+    translate([-140, 80, 5]) rotate([0, -90, 0]) x_anchor();
+}
+
+if (part == "assembly") assembly();
+else if (part == "junction") translate([0, 0, -base_z0]) junction();
+else if (part == "right_bracket") translate([0, 0, -base_z0]) right_bracket();
+else if (part == "carriage_arm") rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();      // +v face on the bed
+else if (part == "x_flag") x_flag();
+else if (part == "x_anchor") translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
+else if (part == "print") print_layout();
