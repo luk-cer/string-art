@@ -138,7 +138,7 @@ axes:
   # Z = stepper pen lift v7 (hardware/pen-lift/stepper_pen_lift_v7.scad): crank pin r = 10 mm lifts
   # the pen holder by a hook (one-way; springs press the pen). Units = mm of crank-pin arc:
   #   steps_per_mm = 3200 / (2*pi*10) = 50.93: Z driver standalone at 1/16 (verified with a full-turn test)
-  #   Z0 = pin level (3 o'clock seen from the pen side), Z+15.7 = pin at the top.
+  #   Z1 = pin level (3 o'clock seen from the pen side), Z+16.7 = pin at the top, Z0 = pen down, Z5 = pen up.
   #   Measured: after the switch + 1 mm pulloff the pin is ~50 deg above level. mpos_mm 9.8 puts pin
   #   level at Z1: clamp the pen touching the paper at Z1, then Z0 = pen down (ledge off the pin).
   # !! The pin may only swing about -95 .. +95 deg (Z -16 .. +16): beyond that it hits the hook column.

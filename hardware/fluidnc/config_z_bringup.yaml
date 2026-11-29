@@ -69,7 +69,8 @@ axes:
       limit_all_pin: NO_PIN
   z:
     # Stepper pen lift v7: crank pin r = 10 mm. Units = mm of pin arc: 3200/(2*pi*10) = 50.93 (Z driver at 1/16, verified: 1 commanded turn).
-    # Z0 = pin level, Z15.7 = pin at top. The pin must stay within about Z-16 .. Z+16 (hook column).
+    # After homing: Z1 = pin level (pen clamped just touching the paper), Z0 = pen down, Z5 = pen up.
+    # Soft range Z-6.2 .. Z9.8; the pin must never swing more than ~95 deg from level (hook column).
     steps_per_mm: 50.93
     max_rate_mm_per_min: 4000
     acceleration_mm_per_sec2: 1200
