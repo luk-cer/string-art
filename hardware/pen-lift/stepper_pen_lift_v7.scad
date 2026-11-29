@@ -133,6 +133,9 @@ ledge_y1 = crank_r + sleeve_d / 2 + 1;
 
 // ---------------- cage ----------------
 W        = 17;          // half width of the front panel and the rod bars
+// optional leaf springs (pen_springs_v7.scad, option B): M3 pilots in the slide top, both sides
+leaf_hole   = [(slot_front - 4 + sl_x1 - 0.5) / 2, sl_yo - 3.2];   // (x, +-y): ~1.7 mm wall to the slide side
+leaf_hole_depth = 9;
 fx0      = sl_x1 + 0.7;
 front_t  = 5;
 fx1      = fx0 + front_t;
@@ -180,6 +183,7 @@ echo(str("Rod section ", bot0, " .. ", top1, ": rods ", top1 - bot0 - 1.5, " mm;
 echo(str("Slide body ", body_h, " mm; bottom ", slide_z(0), " at 0 deg (pen clamp ",
          slide_z(0) - paper_z, " above the tip), ", slide_z(90), " at 90 deg"));
 echo(str("Back plate height ", plate_top - bot0, ";  endstop PCB edge z ", sw_edge_z, ", holes z ", sw_hole_z, " y ", sw_hole_y, ", standoff face x ", sw_pcb_x));
+echo(str("Leaf spring pilots x ", leaf_hole[0], " y +-", leaf_hole[1], ": wall to slide side ", sl_yo - leaf_hole[1] - pilot / 2, ", rod bore centre ", rod_x, " (x gap ", leaf_hole[0] - rod_x, ")"));
 echo("Bar screws: 4x M3x12 from the back of the plate (counterbored), 4x M3x12 through the front panel");
 
 // ==================================================================
@@ -342,6 +346,8 @@ module slide() {        // local z = 0 at the slide bottom
         translate([0, 0, -1]) linear_extrude(body_h + 2) pen_cavity2d();
         // thumbscrew: M3 tapped into the front wall, mid height
         cyl_x(slot_front - 1, sl_x1 - slot_front + 2, 0, body_h / 2, pilot);
+        // optional spring B screws: M3x10 self-tapped, blind from the top
+        for (s = [-1, 1]) hole_z(leaf_hole[0], s * leaf_hole[1], body_h - leaf_hole_depth, leaf_hole_depth + 1, pilot);
         // switch pusher (M3x16 + lock nut) down into the column top
         translate([pusher_x, pusher_y, ceil_l + ledge_t - 12]) cylinder(d = pilot, h = 13);
     }
