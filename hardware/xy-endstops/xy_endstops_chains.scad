@@ -19,7 +19,7 @@
       z = above the floor: long rail 35..55, gantry 60..80, hex plate top 86, board-end motor block top ~93
     Rule: anything behind the gantry (u < -26) stays above z 97 so it passes over the board-end motor block.
 
-    part = assembly | junction | right_bracket | carriage_arm | x_flag | x_anchor | print
+    part = assembly | junction_a | junction_b | junction_c | right_a | right_b | carriage_arm | x_flag | x_anchor | print
 */
 
 part = "assembly";
@@ -52,7 +52,7 @@ x_edge_u = 30.45; x_hole_v = [5, 5 + hole_sp];   // hole0 = lever tip end
 // Y switch: lying flat, lever edge facing +v (carriage), hole0 = lever tip end
 y_edge_v = 44; y_hole_u = [-21.4, -21.4 + hole_sp];
 // X chain moving end: arm out over the belts
-xarm_u = [-16, 8]; xchain_v = -70.5; xarm_v0 = -79;
+xarm_u = [-13.8, 8]; xchain_v = -70.5; xarm_v0 = -79;   // arm starts 0.2 past the riser (separate pieces B and C)
 // carriage arm
 arm_w = 12;                             // half width (v)
 arm_col = [back_u - 10, back_u];        // column (u)
@@ -90,11 +90,25 @@ module lips(v0, v1) for (u = [rail_u[0] - 2, rail_u[1]]) translate([u, v0, rail_
 function sw_holes_x() = [for (v = x_hole_v) [x_edge_u - edge_hole, v]];
 function sw_holes_y() = [for (u = y_hole_u) [u, y_edge_v - edge_hole]];
 
-module junction() {
+// ---------------- junction = 3 pieces, cut flat at z = up_z, joined with sunk M3 screws from the top ----------------
+//   A: base on the hex plate (3x M3x10 into the hex plate), switch standoffs
+//   B: rail block - riser + rail cradle + Y chain pad; 2x M3x30 down into A (heads sunk in the pad top)
+//   C: X chain arm; 2x M3x10 down into A (heads sunk)
+// Every piece prints with its flat underside on the bed, no supports.
+j_b_screws = [[-18, 7], [-22, 21]];             // B -> A (inside the riser footprint, clear of the hex screw heads)
+j_c_screws = [[-9.5, 5.5], [4, 5.5]];            // C -> A
+r_b_screws = j_b_screws;                         // right bracket B -> A (same layout, mirrored part)
+cb_d = 6.4; cb_sink = 3.5;                       // M3 socket head: 5.5 x 3, sunk 0.5 below the surface
+
+module sunk_m3(x, y, ztop, zbot) {               // clearance hole from zbot to ztop, head counterbore at ztop
+    translate([x, y, zbot - 1]) cylinder(d = 3.4, h = ztop - zbot + 2);
+    translate([x, y, ztop - cb_sink]) cylinder(d = cb_d, h = cb_sink + 1);
+}
+module a_pilot(x, y, depth = 7) translate([x, y, up_z - depth]) cylinder(d = 2.5, h = depth + 1);
+
+module junction_a() {
     difference() {
         union() {
-            // base on the hex plate
-            // base on the hex plate (square where the riser and X arm stand on it, so those faces run flush)
             zext(base_z0, base_z1) union() {
                 round2d(3) hull() {
                     for (h = hex_holes) translate(h) circle(r = 5.5);
@@ -105,61 +119,82 @@ module junction() {
                 riser2d();
                 rsq(xarm_u[0], 0.5, xarm_u[1], 10);
             }
-            // switch standoffs
             for (h = concat(sw_holes_x(), sw_holes_y())) translate([h[0], h[1], base_z1 - 0.01]) cylinder(d = 7, h = standoff + 0.01);
-            // riser + rail cradle + Y chain pad block: one outline per height, rounded as a whole
-            zext(base_z1 - 0.01, up_z + 0.01) intersection() { rnd(4, 2) union() { riser2d(); pad2d(); cradle2d(); }; rsq(-26, -20, 60, 60); }
+            // seats for B and C, up to the cut plane
+            zext(base_z1 - 0.01, up_z) intersection() { rnd(4, 2) union() { riser2d(); pad2d(); cradle2d(); }; rsq(-26, -20, 60, 60); }
+            translate([xarm_u[0], 0.5, base_z1 - 0.01]) cube([xarm_u[1] - xarm_u[0], 9.5, up_z - base_z1 + 0.01]);
+        }
+        for (h = hex_holes) m3_cb(h[0], h[1], base_z1, base_z1 - base_z0 + 1, 3);
+        for (p = hex_pts) translate([p[0], p[1], base_z0 - 1]) cylinder(d = 8, h = 3);
+        for (h = concat(sw_holes_x(), sw_holes_y())) pilot(h[0], h[1], base_z1 + standoff - 9, 2.5, 10);
+        for (h = j_b_screws) a_pilot(h[0], h[1], 7);
+        for (h = j_c_screws) a_pilot(h[0], h[1], 6);
+    }
+}
+
+module junction_b() {
+    difference() {
+        union() {
             zext(up_z, rail_z) rnd(4, 2) union() { riser2d(); pad2d(); cradle2d(); }
             zext(rail_z - 0.01, rail_z + 20) rnd(4, 2) union() { riser2d(); pad2d(); }
-            // rail locating lips, trimmed to the rounded cradle outline
             intersection() { lips(rail_v0, 46); zext(rail_z - 1, rail_z + 8) rnd(4, 2) union() { pad2d(); cradle2d(); } }
-            // X chain arm out over the belts (+ rib on top); flush slab down onto the base
+        }
+        for (u = [-62, -42]) {          // rail: 2x M5 up into T-nuts, heads from below
+            translate([u, 38, up_z - 1]) cylinder(d = 5.5, h = 20);
+            translate([u, 38, up_z - 1]) cylinder(d = 9.5, h = 4);
+        }
+        for (i = [0, 1]) pilot(ychain_u, 2 + ch_hole_end + i * ch_hole_sp, rail_z + 20 - 8, 2.5, 9);   // Y chain fixed end
+        for (h = j_b_screws) sunk_m3(h[0], h[1], rail_z + 20, up_z);
+    }
+}
+
+module junction_c() {
+    difference() {
+        union() {
             rbox([xarm_u[0], xarm_v0, up_z], [xarm_u[1] - xarm_u[0], 10 - xarm_v0, rail_z - up_z], 5);
-            translate([xarm_u[0], 0.5, base_z1 - 0.01]) cube([xarm_u[1] - xarm_u[0], 9.5, up_z - base_z1 + 0.02]);
             hull() {
                 rbox([-6, xarm_v0 + 4, rail_z - 0.01], [4, 4, 1], 2);
                 rbox([-6, 0, rail_z - 0.01], [4, 10, 9], 2);
             }
         }
-        // hex plate fixing: M3x10, heads in counterbores
-        for (h = hex_holes) m3_cb(h[0], h[1], base_z1 - 3 + 3, base_z1 - base_z0 + 1, 3);
-        // pockets for the hex plate's own screw heads
-        for (p = hex_pts) translate([p[0], p[1], base_z0 - 1]) cylinder(d = 8, h = 3);
-        // switch screws: M3 self-tapped into the standoffs
-        for (h = concat(sw_holes_x(), sw_holes_y())) pilot(h[0], h[1], base_z1 + standoff - 9, 2.5, 10);
-        // rail: 2x M5 up into T-nuts in the bottom slots, heads from below
-        for (u = [-62, -42]) {
-            translate([u, 38, up_z - 1]) cylinder(d = 5.5, h = 20);
-            translate([u, 38, up_z - 1]) cylinder(d = 9.5, h = 4);
-        }
-        // Y chain fixed end: 2 M3 pilots on the pad (straight end piece, chain leaves toward +v)
-        for (i = [0, 1]) pilot(ychain_u, 2 + ch_hole_end + i * ch_hole_sp, rail_z + 20 - 8, 2.5, 9);
-        // X chain moving end: 2 M3 pilots under the arm end (bending end piece, chain leaves toward +u)
-        for (i = [0, 1]) pilot(xarm_u[0] + ch_hole_end + i * ch_hole_sp, xchain_v, up_z - 1, 2.5, 8);
-        // cable passage from the X chain to the Y chain (zip-tie slots)
-        for (v = [-40, -20]) translate([-14, v, up_z - 1]) cube([4, 3, 20]);
+        for (i = [0, 1]) pilot(xarm_u[0] + ch_hole_end + i * ch_hole_sp, xchain_v, up_z - 1, 2.5, 8);    // X chain moving end
+        for (v = [-40, -20]) translate([-12, v, up_z - 1]) cube([4, 3, 20]);                               // zip-tie slots
+        for (h = j_c_screws) sunk_m3(h[0], h[1], rail_z, up_z);
     }
 }
+module junction() { junction_a(); junction_b(); junction_c(); }
 
-module right_bracket() {        // mirror of the junction's rail support, on the right hex plate
-    translate([0, gantry_len, 0]) mirror([0, 1, 0]) difference() {
+// ---------------- right bracket = 2 pieces (mirror of the junction's rail support) ----------------
+module right_a_local() {
+    difference() {
         union() {
             zext(base_z0, base_z1) union() {
                 round2d(3) hull() { for (h = hex_holes) translate(h) circle(r = 5.5); riser2d(); }
                 riser2d();
             }
-            zext(base_z1 - 0.01, up_z + 0.01) intersection() { rnd(4, 2) union() { riser2d(); cradle2d(); }; rsq(-26, -20, 60, 60); }
-            zext(up_z, rail_z) rnd(4, 2) union() { riser2d(); cradle2d(); }
-            intersection() { lips(2, 46); zext(rail_z - 1, rail_z + 8) rnd(4, 2) cradle2d(); }
+            zext(base_z1 - 0.01, up_z) intersection() { rnd(4, 2) union() { riser2d(); cradle2d(); }; rsq(-26, -20, 60, 60); }
         }
         for (h = hex_holes) m3_cb(h[0], h[1], base_z1, base_z1 - base_z0 + 1, 3);
         for (p = hex_pts) translate([p[0], p[1], base_z0 - 1]) cylinder(d = 8, h = 3);
+        for (h = r_b_screws) a_pilot(h[0], h[1], 7);
+    }
+}
+module right_b_local() {
+    difference() {
+        union() {
+            zext(up_z, rail_z) rnd(4, 2) union() { riser2d(); cradle2d(); }
+            intersection() { lips(2, 46); zext(rail_z - 1, rail_z + 8) rnd(4, 2) cradle2d(); }
+        }
         for (u = [-62, -42]) {
             translate([u, 24, up_z - 1]) cylinder(d = 5.5, h = 20);
             translate([u, 24, up_z - 1]) cylinder(d = 9.5, h = 4);
         }
+        for (h = r_b_screws) sunk_m3(h[0], h[1], rail_z, up_z);
     }
 }
+module right_a() translate([0, gantry_len, 0]) mirror([0, 1, 0]) right_a_local();
+module right_b() translate([0, gantry_len, 0]) mirror([0, 1, 0]) right_b_local();
+module right_bracket() { right_a(); right_b(); }
 
 // carriage arm, local v = 0 at the carriage centre
 module carriage_arm() {
@@ -262,19 +297,25 @@ module assembly(vc = 140) {
     color("OrangeRed", 0.8) translate([xarm_u[0], xchain_v - ch_w / 2, up_z - ch_h]) cube([60, ch_w, ch_h]);
 }
 
-// one Creality K1C plate (220 x 220), bed corner at 0,0, 5 mm margins; uses 212 x 179
+// one Creality K1C plate (220 x 220), bed corner at 0,0, 5 mm margins; all 8 pieces, no supports
 module print_layout() {
-    translate([79, 84, -base_z0]) junction();                                               // 106 x 125
-    translate([167, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();  // 36 x 117
-    translate([212, 88, 5]) rotate([0, -90, 0]) x_anchor();                                 // 55 x 105
-    translate([79, -319, -base_z0]) right_bracket();                                        // 87 x 44
-    translate([100, 140, 0]) x_flag();                                                      // 16 x 30
+    translate([60, 88, 5]) rotate([0, -90, 0]) x_anchor();                                  // 55 x 105
+    translate([117, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm(); // 36 x 117
+    translate([119.8, 84, -up_z]) junction_c();                                             // 22 x 89
+    translate([207, 3, -up_z]) junction_b();                                                // 60 x 44
+    translate([207, 54 - 454, -up_z]) right_b();                                           // 60 x 44
+    translate([198, 10, 0]) x_flag();                                                       // 16 x 30
+    translate([31, 127.5, -base_z0]) junction_a();                                          // 58 x 45
+    translate([94, 128 - 464, -base_z0]) right_a();                                        // 39 x 34
     %translate([0, 0, -1]) cube([220, 220, 1]);                                             // K1C bed
 }
 
 if (part == "assembly") assembly();
-else if (part == "junction") translate([0, 0, -base_z0]) junction();
-else if (part == "right_bracket") translate([0, 0, -base_z0]) right_bracket();
+else if (part == "junction_a") translate([0, 0, -base_z0]) junction_a();
+else if (part == "junction_b") translate([0, 0, -up_z]) junction_b();
+else if (part == "junction_c") translate([0, 0, -up_z]) junction_c();
+else if (part == "right_a") translate([0, -gantry_len, -base_z0]) right_a();
+else if (part == "right_b") translate([0, -gantry_len, -up_z]) right_b();
 else if (part == "carriage_arm") rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();      // +v face on the bed
 else if (part == "x_flag") x_flag();
 else if (part == "x_anchor") translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
