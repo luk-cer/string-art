@@ -35,7 +35,7 @@ gantry, so the pen-carriage cables never drag over the paper. Made to go with th
 | `xy_junction_b_2040` + `xy_right_b_2040` (or `_2020`) | 1 each | **extrusion versions only** (rail cradles) |
 | `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end + Y pusher |
 | `xy_x_flag` | 1 | on the idler block: the X switch hits it |
-| `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail |
+| `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail; bridges over the stand's foot (nothing below the rail within 32 mm of it, `foot_clear_v`) |
 | `xy_x_anchor_idler` | (1) | the same, mirrored, for the **idler end**: use it if your X motor sits right at the rail end (stock ExtruH), so the motor-end hole can't be reached |
 
 Ready-made plates for a 220 × 220 bed (Creality K1C):
