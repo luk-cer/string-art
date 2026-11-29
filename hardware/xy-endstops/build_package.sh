@@ -5,7 +5,7 @@ set -e
 O="${OPENSCAD:-/c/Program Files/OpenSCAD/openscad.exe}"
 F=xy_endstops_chains.scad
 e() { mkdir -p "out/$1"; "$O" -q -D "y_rail=\"$1\"" -D "part=\"$2\"" -o "out/$1/$3.stl" $F; }
-for p in junction_a junction_c right_a tray_left tray_middle tray_right carriage_arm x_flag x_anchor x_anchor_idler x_spacer; do e tray $p xy_$p & done
+for p in junction_a junction_c right_a tray_left tray_middle tray_right carriage_arm y_finger x_flag x_anchor x_anchor_idler x_spacer; do e tray $p xy_$p & done
 wait
 for r in 2040 2020; do e $r junction_b xy_junction_b_$r & e $r right_b xy_right_b_$r & done
 for r in tray 2040 2020; do e $r print xy_plate1_k1c_$r & done

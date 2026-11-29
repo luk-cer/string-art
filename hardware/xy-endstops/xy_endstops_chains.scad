@@ -25,7 +25,7 @@
 
     y_rail = tray | 2040 | 2020   (2040/2020: junction_b + right_b cradles instead of the tray segments)
     part = assembly | junction_a | junction_c | right_a | tray_left | tray_middle | tray_right | junction_b | right_b |
-           carriage_arm | x_flag | x_anchor | x_anchor_idler | x_spacer | print | print2
+           carriage_arm | y_finger | x_flag | x_anchor | x_anchor_idler | x_spacer | print | print2
 */
 
 part = "assembly";
@@ -255,8 +255,15 @@ module tray_segment(i) {
 module tear(d) hull() { circle(d = d); translate([0, d / 2 * sqrt(2)]) square(0.01, center = true); }
 module tray() for (i = [0 : 2]) tray_segment(i);
 
-// carriage arm, local v = 0 at the carriage centre
-module carriage_arm() {
+// carriage arm = 2 pieces, local v = 0 at the carriage centre
+//   body: column + top pad + gusset, prints flat on its +v face
+//   finger: flat L (the Y pusher), prints flat; its tab slides into a slot in the column's -v face and
+//   1x M3x25 from the column's +v face (head sunk) pulls it in
+finger_z = [98, 106];                   // finger height (pusher at the middle, z 102)
+slot_v = -4;                            // slot bottom (v) inside the column
+fz_mid = (finger_z[0] + finger_z[1]) / 2;
+fu_mid = (arm_col[0] + arm_col[1]) / 2;
+module carriage_arm_body() {
     difference() {
         union() {
             // column on the back plate, up to the top pad
@@ -267,11 +274,6 @@ module carriage_arm() {
                 rbox([arm_col[0], -arm_w, pad_z - 14], [3, 2 * arm_w, 14], 1.4);
                 rbox([-32, -arm_w, pad_z - 0.01], [3, 2 * arm_w, 0.01], 1.4);
             }
-            // pusher finger: runs along -v beside the carriage, then an L tip reaching +u over the Y switch
-            // lever (past the carriage edge); square where it enters the column so the join is flush
-            rbox([arm_col[0], finger_v, 99], [arm_col[1] - arm_col[0], 12, 6], 4);
-            translate([arm_col[0], finger_v + 4, 99]) cube([arm_col[1] - arm_col[0], -arm_w - finger_v - 4 + 4, 6]);
-            rbox([arm_col[0], finger_v, 99], [pusher_u + 4.5 - arm_col[0], 7, 6], 3);
         }
         // 2x M3x12 into the back plate pilots, heads in counterbores on the outer face
         for (s = [-1, 1]) translate([arm_col[0] - 1, s * back_hole_dv, back_hole_z]) rotate([0, 90, 0]) {
@@ -280,10 +282,25 @@ module carriage_arm() {
         }
         // Y chain moving end (bending end piece, chain leaves toward +v): pilots from below
         for (i = [0, 1]) pilot(ychain_u, -arm_w + ch_hole_end + i * ch_hole_sp, pad_z - 1, 2.5, 8);
-        // pusher: M3x16 self-tapped along -v, lock nut
-        translate([pusher_u, finger_v - 1, 102]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 9);
+        // finger slot (open on the -v face and both u faces) + M3 clearance from the +v face, head sunk
+        translate([arm_col[0] - 1, -arm_w - 1, finger_z[0] - 0.2]) cube([arm_col[1] - arm_col[0] + 2, slot_v + arm_w + 1, finger_z[1] - finger_z[0] + 0.4]);
+        translate([fu_mid, arm_w + 1, fz_mid]) rotate([90, 0, 0]) cylinder(d = 3.4, h = arm_w + 1 - slot_v + 1);
+        translate([fu_mid, arm_w + 1, fz_mid]) rotate([90, 0, 0]) cylinder(d = cb_d, h = 1 + cb_sink);
     }
 }
+module y_finger() {
+    difference() {
+        zext(finger_z[0], finger_z[1]) rnd(3, 2) union() {
+            rsq(arm_col[0], finger_v, arm_col[1], slot_v - 0.2);                 // tab into the column
+            rsq(arm_col[0], finger_v, pusher_u + 4.5, finger_v + 7);             // L tip over the Y switch lever
+        }
+        // M3x25 from the column: pilot along the tab
+        translate([fu_mid, slot_v + 1, fz_mid]) rotate([90, 0, 0]) cylinder(d = 2.5, h = 15);
+        // pusher: M3x16 self-tapped along -v, lock nut
+        translate([pusher_u, finger_v - 1, fz_mid]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 9);
+    }
+}
+module carriage_arm() { carriage_arm_body(); y_finger(); }
 
 // X flag on the idler block top, local: u = 0 at the striking face, z = 0 on the idler top
 // slots: the striking face sits 8..36 mm in front of the idler's screw line, so it suits both a stock
@@ -396,7 +413,8 @@ module print_layout() {          // plate 1: tray segments (or rail cradles) + j
     %translate([0, 0, -1]) cube([220, 220, 1]);
 }
 module print_layout2() {         // plate 2: carriage arm, X anchor, X flag
-    translate([61.9, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();
+    translate([61.9, -74.9, 0]) rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm_body();
+    translate([150, 127, 0]) translate([0, 0, -finger_z[0]]) y_finger();
     translate([105, 88, 5]) rotate([0, -90, 0]) x_anchor();
     translate([115, 13, 0]) x_flag();
     translate([150, 120, 0]) rotate([0, 0, 90]) translate([0, 0, spacer_t]) rotate([0, -90, 0]) x_spacer();
@@ -412,7 +430,8 @@ else if (part == "tray_middle") translate([0, 0, -up_z]) tray_segment(1);
 else if (part == "tray_right") translate([0, 0, -up_z]) tray_segment(2);
 else if (part == "junction_c") translate([0, 0, -up_z]) junction_c();
 else if (part == "right_a") translate([0, -gantry_len, -base_z0]) right_a();
-else if (part == "carriage_arm") rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm();      // +v face on the bed
+else if (part == "carriage_arm") rotate([-90, 0, 0]) translate([0, -arm_w, 0]) carriage_arm_body();
+else if (part == "y_finger") translate([0, 0, -finger_z[0]]) y_finger();      // flat      // +v face on the bed
 else if (part == "x_flag") x_flag();
 else if (part == "x_spacer") translate([0, 0, spacer_t]) rotate([0, -90, 0]) x_spacer();
 else if (part == "x_anchor") translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
