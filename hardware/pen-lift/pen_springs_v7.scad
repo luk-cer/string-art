@@ -14,7 +14,7 @@
 // Print: 100% infill (they are thin anyway), 0.2 layers, walls = 2 for beams/leaves.
 // Tune: A with acc_t (0.45 soft .. 0.6 firm), B with leaf_t (0.6 soft .. 0.9 firm).
 //
-// sp = assembly | a | b | b_mirror | print
+// sp = assembly | assembly_a | assembly_b | a | b | b_mirror | print
 
 sp = "print";
 
@@ -116,16 +116,19 @@ echo(str("B: leaf ", leaf_L, " mm, per leaf ~", kb(leaf_w, leaf_t, leaf_L), " N/
          100 * 3 * leaf_t * (tip_h - 6.7) / (2 * leaf_L * leaf_L), " %"));
 
 // ---------------------------------------------------------------- output
-module springs_assembly() {
+module springs_assembly(a = true, b = true) {   // A and B are alternatives: show one in renders
+
     gap = top0 - (slide_z(crank_angle) + body_h);
     assembly();
     zt = slide_z(crank_angle) + body_h;
-    color("MediumPurple") for (s = [-1, 1])
+    if (a) color("MediumPurple") for (s = [-1, 1])
         translate([0, s * rod_y - acc_w / 2, zt]) spring_a(gap);
-    color("Orchid") translate([0, 0, zt]) { spring_b(); mirror([0, 1, 0]) spring_b(); }
+    if (b) color("Orchid") translate([0, 0, zt]) { spring_b(); mirror([0, 1, 0]) spring_b(); }
 }
 
 if (sp == "assembly") springs_assembly();
+else if (sp == "assembly_a") springs_assembly(true, false);
+else if (sp == "assembly_b") springs_assembly(false, true);
 else if (sp == "a") spring_a_print();
 else if (sp == "b") spring_b_print();
 else if (sp == "b_mirror") mirror([0, 1, 0]) spring_b_print();
