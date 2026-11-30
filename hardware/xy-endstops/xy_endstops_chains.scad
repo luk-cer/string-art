@@ -10,26 +10,28 @@
                       segments joined by 2 pins of 4 mm rod x 26 mm per joint (print 4.0, drill 4.1, epoxy);
                       Y chain fixed end on the channel floor at the left end
       carriage_arm  - on the carriage back plate (2x M3x10 into the free ends of the cross-screw pilots):
-                      Y chain moving end + the finger bar; prints on its back face
-      y_hook        - Y pusher tip, butted flat on the bar end, 1x M3x20 through the bar (head sunk);
-                      M3x16 + lock nut as the pusher, adjust so it clicks ~1-2 mm before the stop
+                      Y chain moving end + the finger bar; prints on its back face. The Y pusher (M3x16 +
+                      lock nut) screws straight into the bar's end; adjust so it clicks ~1-2 mm before the stop
       x_flag        - on the home-end idler block top (2 of its screws, M3 +5 mm longer): X striker, slots 8..36 mm
-      x_anchor      - X chain fixed end at the board end: M5 into the left long rail's end hole (tap M5)
-      x_spacer      - between the rail end and x_anchor when the stand's foot sticks out past the rail end:
-                      spacer_t = foot overhang + 1 (default 16), M5 = 10 + spacer_t
-      x_anchor_idler - the same, mirrored, for the idler end (stock ExtruH: the X motor blocks the motor-end rail hole)
+      x_anchor      - X chain fixed end at the motor end, standing against the home rail's OUTER SIDE under the
+                      motor mount (beyond the gantry's travel): M5 + drop-in T-nut in the rail's side slot
+      x_spacer      - between the rail side and x_anchor, clears the stand's foot:
+                      spacer_t = foot overhang past the rail side + 1 (default 16), M5 = spacer_t + 9 (M5x25)
     Chains: X ~1 m (71 cm + ~35 cm), Y ~45 cm. End pieces: 2x M3 at 8 mm, fixed (straight) ends at the
     fixed points, bending ends at the moving ends.
 
-    Coordinates (left gantry end, ExtruH values, checked against the tape photos):
-      u = along the long rails, + toward HOME (X-); gantry centre u = 0
-      v = along the gantry, 0 = outer edge of the left long rail (= gantry end), + toward the right (Y+)
+    Coordinates. The modules are drawn in ExtruH's own frame at its y = 20 ("LH") gantry end:
+      u = along the long rails, + toward HOME (X-, the idler end); gantry centre u = 0
+      v = along the gantry, 0 = outer edge of the home long rail (= gantry end), + toward the other rail (Y+)
       z = above the floor: long rail 35..55, gantry 60..80, hex plate top 86, board-end motor block top ~93
+    The home rail (seen from the board side: the LEFT one, the far-left corner is X0 Y0) is ExtruH's
+    MIRRORED end, so every exported part, plate and render goes through hand() = mirror in v. The switch
+    boards are drawn mirror-handed here so they come out as the real (unmirrorable) board.
     Rule: anything behind the gantry (u < -26) stays above z 97 so it passes over the board-end motor block.
 
     y_rail = tray | 2040 | 2020   (2040/2020: junction_b + right_b cradles instead of the tray segments)
     part = assembly | junction_a | junction_c | right_a | tray_left | tray_middle | tray_right | junction_b | right_b |
-           carriage_arm | y_hook | x_flag | x_anchor | x_anchor_idler | x_spacer | print | print2
+           carriage_arm | x_flag | x_anchor | x_spacer | print | print2
 */
 
 part = "assembly";
@@ -70,14 +72,18 @@ rail_slots = y_rail == "2020" ? [tray_u[1] - 10] : [tray_u[1] - 10, tray_u[1] - 
 chain_floor = y_rail == "tray" ? up_z + tray_floor : rail_z + 20;     // Y chain lower run rests here
 ychain_u = y_rail == "tray" ? (tray_u[0] + tray_u[1]) / 2 : tray_u[1] - 10;
 arm_top = 105;                          // X chain arm (junction C) top
-// X switch: lying flat, lever edge facing +u (home), lever ~z 102
-x_edge_u = 31.45; x_hole_v = [5, 5 + hole_sp];   // hole0 = lever tip end
-// Y switch: lying flat, lever edge facing +v (carriage), hole0 = lever tip end. Same board as X, components up,
-// so its lever tip points +u (toward home); the pusher hits the lever ~4 mm in from the tip.
-y_edge_v = 44; y_hole_u = [10.3, 10.3 - hole_sp];
-pusher_u = y_hole_u[0] - 4;
-// X chain moving end: arm out over the belts
-xarm_u = [-13.8, 8]; xchain_v = -70.5; xarm_v0 = -79;   // arm starts 0.2 past the riser (separate pieces B and C)
+// Switch boards: hole0 = the lever-tip end. Drawn mirror-handed (see hand()): the real board, components
+// up, has its lever tip at  t = -(n x e)  (n up, e = the way the lever edge faces); here  t = +(n x e).
+// X switch: lying flat, lever edge facing +u (home), lever ~z 102, tip toward +v (stays on the flag, v -8..28)
+x_edge_u = 31.45; x_hole_v = [5 + hole_sp, 5];
+// Y switch: lying flat, lever edge facing +v (carriage), tip toward -u (the tray). The pusher in the end of
+// the carriage arm's bar (u -28..-21) hits the lever 2 mm in from its tip; the PCB stays 1.2 mm off the tray.
+y_edge_v = 44; y_hole_u = [-25, -25 + hole_sp];
+pusher_u = -24;
+// X chain moving end: arm out over the belts. Chain centre 35 mm outside the rail's outer face (clears the
+// gantry wheels, which reach 18 mm out), in line with the anchor's pad.
+xchain_v = -35;
+xarm_u = [-13.8, 8]; xarm_v0 = xchain_v - ch_w / 2;   // arm starts 0.2 past the riser (separate pieces B and C)
 // carriage arm
 arm_w = 12;                             // half width (v)
 arm_col = [back_u - 7, back_u];         // column (u), 7 thick: clears the tray by 2 mm
@@ -167,7 +173,7 @@ module junction_c() {
             }
         }
         for (i = [0, 1]) pilot(xarm_u[0] + ch_hole_end + i * ch_hole_sp, xchain_v, up_z - 1, 2.5, 8);    // X chain moving end
-        for (v = [-40, -20]) translate([-12, v, up_z - 1]) cube([4, 3, 20]);                               // zip-tie slots
+        translate([-12, -22, up_z - 1]) cube([4, 3, 20]);                                                   // zip-tie slot
         for (h = j_c_screws) sunk_m3(h[0], h[1], arm_top, up_z);
     }
 }
@@ -259,15 +265,12 @@ module tray_segment(i) {
 module tear(d) hull() { circle(d = d); translate([0, d / 2 * sqrt(2)]) square(0.01, center = true); }
 module tray() for (i = [0 : 2]) tray_segment(i);
 
-// carriage arm = 2 pieces, local v = 0 at the carriage centre
-//   body: column + top pad + gusset + the finger's straight bar (along -v); prints flat on its back
-//         face (u = back_u, the face against the carriage back plate), no supports
-//   hook: the L tip with the Y pusher, cut off flat at u = back_u; butts against the bar's end and is held
-//         by 1x M3x20 through the bar from its outer face (head sunk). Prints flat.
+// carriage arm, one piece, local v = 0 at the carriage centre: column + top pad + gusset + the finger bar
+// (along -v) with the Y pusher (M3x16 + lock nut) self-tapped into the bar's end. Prints flat on its back
+// face (u = back_u, the face against the carriage back plate), no supports.
 finger_z = [98, 106];                   // bar height; the pusher sits at its middle (z 102)
 fz_mid = (finger_z[0] + finger_z[1]) / 2;
-hook_v = finger_v + 3.5;                // hook centre line (v), hook is 7 wide
-module carriage_arm_body() {
+module carriage_arm() {
     difference() {
         union() {
             // column on the back plate, up to the top pad
@@ -281,10 +284,10 @@ module carriage_arm_body() {
             // finger bar along -v, one outline with the column section so the join is flush
             zext(finger_z[0], finger_z[1]) union() {
                 rnd(3, 0.01) union() {
-                    rsq(arm_col[0], finger_v, arm_col[1], -arm_w + 3);
+                    rsq(arm_col[0], finger_v + 4, arm_col[1], -arm_w + 3);
                     rsq(arm_col[0], -arm_w, arm_col[1], arm_w);
                 }
-                rsq(arm_col[1] - 3, finger_v, arm_col[1], finger_v + 7);     // square where the hook butts on
+                rnd(1, 0.01) rsq(arm_col[0], finger_v, arm_col[1], finger_v + 10);   // flat end face for the lock nut
             }
         }
         // 2x M3x10 into the back plate pilots, heads in counterbores on the outer face
@@ -294,25 +297,11 @@ module carriage_arm_body() {
         }
         // Y chain moving end (bending end piece, chain leaves toward +v): pilots from below
         for (i = [0, 1]) pilot(ychain_u, -arm_w + ch_hole_end + i * ch_hole_sp, pad_z - 1, 2.5, 8);
-        // hook screw: M3 along u through the bar, head sunk in the outer face
-        translate([arm_col[0] - 1, hook_v, fz_mid]) rotate([0, 90, 0]) { cylinder(d = 3.4, h = arm_col[1] - arm_col[0] + 2); cylinder(d = cb_d, h = 1 + cb_sink); }
+        // Y pusher: M3x16 self-tapped along -v into the bar's end, lock nut against the end face
+        translate([pusher_u, finger_v - 1, fz_mid]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 11);
     }
 }
-module y_hook() {
-    difference() {
-        zext(finger_z[0], finger_z[1]) union() {
-            rnd(3, 0.01) rsq(arm_col[1], finger_v, pusher_u + 4.5, finger_v + 7);
-            rsq(arm_col[1], finger_v, arm_col[1] + 3, finger_v + 7);               // square butt end
-        }
-        // M3x20 from the bar: pilot along u
-        translate([arm_col[1] - 1, hook_v, fz_mid]) rotate([0, 90, 0]) cylinder(d = 2.5, h = 18);
-        // pusher: M3x16 self-tapped along -v, lock nut
-        translate([pusher_u, finger_v - 1, fz_mid]) rotate([-90, 0, 0]) cylinder(d = 2.5, h = 9);
-    }
-}
-module carriage_arm() { carriage_arm_body(); y_hook(); }
-module carriage_arm_print() translate([0, 0, back_u]) rotate([0, 90, 0]) carriage_arm_body();     // back face on the bed
-module y_hook_print() translate([0, 0, -finger_z[0]]) y_hook();       // flat
+module carriage_arm_print() translate([0, 0, back_u]) rotate([0, 90, 0]) carriage_arm();     // back face on the bed
 
 // X flag on the idler block top, local: u = 0 at the striking face, z = 0 on the idler top
 // slots: the striking face sits 8..36 mm in front of the idler's screw line, so it suits both a stock
@@ -336,47 +325,58 @@ module x_flag() {
     }
 }
 
-// X chain fixed end at the board end; local: u = 0 at the rail end face (rail toward +u), v as above, z floor
+// X chain fixed end at the motor end, against the home rail's OUTER SIDE face (v = 0), under the motor mount,
+// beyond the gantry's travel. local: u = 0 at the rail's motor-end face (rail toward +u), v as above, z floor.
+//   ear (u 2..26, z 0..55) stands spacer_t off the rail side; M5 + drop-in T-nut into the side slot (z 45)
+//   floor strip runs along the rail toward home; the chain pad at its end puts the chain at xchain_v
+// Prints standing as modelled (everything starts on the floor), no supports.
+spacer_t = 16;                          // foot overhang past the rail side + 1 (ExtruH foot: 15)
+anc_ear = [2, 26];                      // ear along u
+anc_reach = 105;                        // strip length from the rail end: the chain's fixed end sits here
+anc_pad = [anc_reach - 28, anc_reach];  // chain pad along u
+anc_v1 = -spacer_t - 5;                 // the ear's / strip's outer face (5 thick)
 module x_anchor() {
     pad_t = 7;
+    vo = xchain_v - ch_w / 2 - 4;       // pad's outer edge
     difference() {
         union() {
-            // one outline per height: floor pad + strip (0..pad_t), strip (..12), ear on the rail end face (..55)
-            v0 = xchain_v - ch_w / 2 - 4;
-            zext(0, pad_t) rnd(2.4, 0.01) union() { rsq(-5, v0, 0, 22); rsq(-5, v0, 28, v0 + ch_w + 8); }
-            zext(pad_t - 0.01, 12) rnd(2.4, 0.01) union() { rsq(-5, v0, 0, 22); }
-            zext(12 - 0.01, 55) rnd(2.4, 0.01) rsq(-5, -2, 0, 22);
+            // one outline per height: pad + strip + ear (0..pad_t), strip + ear (..12), ear (..55)
+            zext(0, pad_t) rnd(2.4, 0.01) union() { rsq(anc_ear[0], anc_v1, anc_reach, -spacer_t); rsq(anc_pad[0], vo, anc_pad[1], -spacer_t); }
+            zext(pad_t - 0.01, 12) rnd(2.4, 0.01) rsq(anc_ear[0], anc_v1, anc_reach, -spacer_t);
+            zext(12 - 0.01, 55) rnd(2.4, 0.01) rsq(anc_ear[0], anc_v1, anc_ear[1], -spacer_t);
         }
-        translate([-6, 10, 45]) rotate([0, 90, 0]) { cylinder(d = 5.5, h = 10); }   // M5 into the rail end hole
-        for (i = [0, 1]) pilot(2 + ch_hole_end + i * ch_hole_sp, xchain_v, pad_t - 6, 2.5, 7);
+        translate([(anc_ear[0] + anc_ear[1]) / 2, anc_v1 - 1, 45]) rotate([-90, 0, 0]) cylinder(d = 5.5, h = 7);   // M5
+        // chain fixed end: straight end piece along u, chain leaves toward home (+u)
+        for (i = [0, 1]) pilot(anc_pad[0] + 0.5 + ch_hole_end + i * ch_hole_sp, xchain_v, pad_t - 6, 2.5, 7);
     }
 }
-
-// Spacer between the rail end and the X anchor, for stands whose foot sticks out past the rail end:
-// set spacer_t = how far the foot sticks out from the leg + 1 (0 = no spacer). M5 then = 10 + spacer_t (round up).
-spacer_t = 16;
-module x_spacer() {                // placed: u -spacer_t..0 on the rail end face (the anchor moves out by spacer_t)
+// Spacer between the rail's outer side and the anchor's ear (0 = none). M5 = spacer_t + 5 + ~4 into the T-nut.
+module x_spacer() {                // placed: v -spacer_t..0, on the rail side at rail height
     if (spacer_t > 0) difference() {
-        translate([-spacer_t, 0, 0]) rotate([90, 0, 90]) linear_extrude(spacer_t) rnd(3, 0.01) rsq(-2, 35, 22, 55);
-        translate([-spacer_t - 1, 10, 45]) rotate([0, 90, 0]) cylinder(d = 5.5, h = spacer_t + 2);
+        rotate([90, 0, 0]) linear_extrude(spacer_t) rnd(3, 0.01) rsq(anc_ear[0], 35, anc_ear[1], 55);
+        translate([(anc_ear[0] + anc_ear[1]) / 2, -spacer_t - 1, 45]) rotate([-90, 0, 0]) cylinder(d = 5.5, h = spacer_t + 2);
     }
 }
-module x_anchor_set() { x_spacer(); translate([-spacer_t, 0, 0]) x_anchor(); }
+module x_anchor_set() { x_spacer(); x_anchor(); }
 
 // ---------------- reference geometry ----------------
 module endstop_board(edge_dir) {   // generic: drawn by the callers
 }
-module board_x() {                 // lying flat, lever edge at u = x_edge_u, hole0 at v = x_hole_v[0]
+// span from a (toward hole1 by len): [min, max]
+function span(h0, h1, off, len) = let(s = sign(h1 - h0), a = h0 - s * off) [min(a, a + s * len), max(a, a + s * len)];
+module board_x() {                 // lying flat, lever edge at u = x_edge_u, hole0 (lever tip end) at v = x_hole_v[0]
     z = base_z1 + standoff;
-    color("Red") translate([x_edge_u - pcb_h, x_hole_v[0] - hole_end, z]) cube([pcb_h, pcb_l, pcb_t]);
-    color("Black") translate([x_edge_u - 10, x_hole_v[0] - 1, z + pcb_t]) cube([10, 20, sw_body_t]);
-    color("Silver") translate([x_edge_u, x_hole_v[0] - 1, z + pcb_t + sw_body_t / 2]) cube([lever_drop, 17, 0.6]);
+    p = span(x_hole_v[0], x_hole_v[1], hole_end, pcb_l); b = span(x_hole_v[0], x_hole_v[1], 1, 20); l = span(x_hole_v[0], x_hole_v[1], 1, 17);
+    color("Red") translate([x_edge_u - pcb_h, p[0], z]) cube([pcb_h, pcb_l, pcb_t]);
+    color("Black") translate([x_edge_u - 10, b[0], z + pcb_t]) cube([10, 20, sw_body_t]);
+    color("Silver") translate([x_edge_u, l[0], z + pcb_t + sw_body_t / 2]) cube([lever_drop, 17, 0.6]);
 }
-module board_y() {
+module board_y() {                 // lying flat, lever edge at v = y_edge_v, hole0 (lever tip end) at u = y_hole_u[0]
     z = base_z1 + standoff;
-    color("Red") translate([y_hole_u[0] + hole_end - pcb_l, y_edge_v - pcb_h, z]) cube([pcb_l, pcb_h, pcb_t]);
-    color("Black") translate([y_hole_u[0] + 1 - 20, y_edge_v - 10, z + pcb_t]) cube([20, 10, sw_body_t]);
-    color("Silver") translate([y_hole_u[0] + 1 - 17, y_edge_v, z + pcb_t + sw_body_t / 2]) cube([17, lever_drop, 0.6]);
+    p = span(y_hole_u[0], y_hole_u[1], hole_end, pcb_l); b = span(y_hole_u[0], y_hole_u[1], 1, 20); l = span(y_hole_u[0], y_hole_u[1], 1, 17);
+    color("Red") translate([p[0], y_edge_v - pcb_h, z]) cube([pcb_l, pcb_h, pcb_t]);
+    color("Black") translate([b[0], y_edge_v - 10, z + pcb_t]) cube([20, 10, sw_body_t]);
+    color("Silver") translate([l[0], y_edge_v, z + pcb_t + sw_body_t / 2]) cube([17, lever_drop, 0.6]);
 }
 module chain_run(u, v0, v1, z) color("OrangeRed", 0.8) translate([u - ch_w / 2, min(v0, v1), z]) cube([ch_w, abs(v1 - v0), ch_h]);
 
@@ -424,29 +424,30 @@ module print_layout() {          // plate 1: tray segments (or rail cradles) + j
     }
     %translate([0, 0, -1]) cube([220, 220, 1]);
 }
-module print_layout2() {         // plate 2: carriage arm, X anchor, X flag
+module print_layout2() {         // plate 2: carriage arm, X anchor, X flag, spacer
     translate([-74.9, 151, 0]) carriage_arm_print();
-    translate([150, 160, 0]) y_hook_print();
-    translate([105, 88, 5]) rotate([0, -90, 0]) x_anchor();
+    translate([3, 52.5 + 5, 0]) x_anchor();                                       // standing, 103 x 31.5
     translate([115, 13, 0]) x_flag();
-    translate([150, 120, 0]) rotate([0, 0, 90]) translate([0, 0, spacer_t]) rotate([0, -90, 0]) x_spacer();
+    translate([170, 120, 0]) translate([0, -35, 0]) rotate([-90, 0, 0]) x_spacer();   // flat face down
     %translate([0, 0, -1]) cube([220, 220, 1]);
 }
 
-if (part == "assembly") assembly();
-else if (part == "junction_a") translate([0, 0, -base_z0]) junction_a();
-else if (part == "junction_b") translate([0, 0, -up_z]) junction_b();
-else if (part == "right_b") translate([0, -gantry_len, -up_z]) right_b();
-else if (part == "tray_left") translate([0, 0, -up_z]) tray_segment(0);
-else if (part == "tray_middle") translate([0, 0, -up_z]) tray_segment(1);
-else if (part == "tray_right") translate([0, 0, -up_z]) tray_segment(2);
-else if (part == "junction_c") translate([0, 0, -up_z]) junction_c();
-else if (part == "right_a") translate([0, -gantry_len, -base_z0]) right_a();
-else if (part == "carriage_arm") carriage_arm_print();
-else if (part == "y_hook") y_hook_print();      // +v face on the bed
-else if (part == "x_flag") x_flag();
-else if (part == "x_spacer") translate([0, 0, spacer_t]) rotate([0, -90, 0]) x_spacer();
-else if (part == "x_anchor") translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();      // rail-end face on the bed
-else if (part == "x_anchor_idler") mirror([0, 1, 0]) translate([0, 0, 5]) rotate([0, -90, 0]) x_anchor();   // mirrored: for the idler end
-else if (part == "print") print_layout();
-else if (part == "print2") print_layout2();
+// The home end is ExtruH's mirrored gantry end: every exported part, plate and render is mirrored in v.
+module hand() mirror([0, 1, 0]) children();
+module plate_hand() translate([0, 220, 0]) mirror([0, 1, 0]) children();     // stays on the 220 x 220 bed
+
+if (part == "assembly") hand() { assembly(); translate([-300, 0, 0]) x_anchor_set(); }
+else if (part == "junction_a") hand() translate([0, 0, -base_z0]) junction_a();
+else if (part == "junction_b") hand() translate([0, 0, -up_z]) junction_b();
+else if (part == "right_b") hand() translate([0, -gantry_len, -up_z]) right_b();
+else if (part == "tray_left") hand() translate([0, 0, -up_z]) tray_segment(0);
+else if (part == "tray_middle") hand() translate([0, 0, -up_z]) tray_segment(1);
+else if (part == "tray_right") hand() translate([0, 0, -up_z]) tray_segment(2);
+else if (part == "junction_c") hand() translate([0, 0, -up_z]) junction_c();
+else if (part == "right_a") hand() translate([0, -gantry_len, -base_z0]) right_a();
+else if (part == "carriage_arm") hand() carriage_arm_print();
+else if (part == "x_flag") hand() x_flag();
+else if (part == "x_spacer") hand() translate([0, -35, 0]) rotate([-90, 0, 0]) x_spacer();   // flat face down
+else if (part == "x_anchor") hand() x_anchor();                                            // standing as modelled
+else if (part == "print") plate_hand() print_layout();
+else if (part == "print2") plate_hand() print_layout2();

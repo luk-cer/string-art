@@ -6,15 +6,15 @@ It adds homing switches for X and Y, and two cable chains, one along the long ra
 gantry, so the pen-carriage cables never drag over the paper. Made to go with the
 [stepper pen lift](ADD-LINK-TO-PEN-LIFT) (Z), but it works with any pen carriage.
 
-- **Homes to the idler corner:** the gantry homes toward the idler end, the pen carriage toward the left
-  gantry end. Both switches ride on the gantry, so their cables join the pen-carriage bundle.
+- **Homes to the idler corner:** the gantry homes toward the idler end, the pen carriage toward the home
+  gantry end (the left one, seen from the board side). Both switches ride on the gantry, so their cables join the pen-carriage bundle.
 - **Bolts on:** uses the free screw holes ExtruH already has:
   - the 3 cable-clip pilots in the gantry hex plates;
   - the 2 cross-screw pilots on the pen carriage back plate;
   - the idler block's top screws;
-  - the rail end hole.
+  - the home rail's side slot (one drop-in T-nut).
 
-  No drilling into the frame.
+  No drilling or tapping in the frame.
 - **Prints without supports:** every piece is cut flat, and the pieces screw together with sunk M3
   screws (no bosses).
 - **Three ways to carry the Y chain**, set with `y_rail` in the .scad:
@@ -28,17 +28,15 @@ gantry, so the pen-carriage cables never drag over the paper. Made to go with th
 ## Parts to print (PETG or ASA, 0.2 mm, 3-4 walls, 30-40 % infill, no supports)
 | file | qty | where |
 |---|---|---|
-| `xy_junction_a` | 1 | base on the **left** gantry hex plate, carries both switches |
-| `xy_junction_c` | 1 | X-chain arm, out over the belts |
-| `xy_right_a` | 1 | base on the **right** gantry hex plate |
+| `xy_junction_a` | 1 | base on the **home** gantry hex plate (the left one, seen from the board/motor side), carries both switches |
+| `xy_junction_c` | 1 | X-chain arm, out over the belts (chain 35 mm outside the rail) |
+| `xy_right_a` | 1 | base on the **other** gantry hex plate |
 | `xy_tray_left`, `xy_tray_middle`, `xy_tray_right` | 1 each | **tray version only** |
 | `xy_junction_b_2040` + `xy_right_b_2040` (or `_2020`) | 1 each | **extrusion versions only** (rail cradles) |
-| `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end + the finger bar. Prints on its back face (the side against the carriage) |
-| `xy_y_hook` | 1 | the Y pusher tip: straight piece butted flat on the end of the arm's bar, 1× M3x20 through the bar (glue it too if it wiggles) |
+| `xy_carriage_arm` | 1 | on the pen carriage back plate: Y chain moving end + the finger bar; the Y pusher screws into the bar's end. Prints on its back face (the side against the carriage) |
 | `xy_x_flag` | 1 | on the idler block: the X switch hits it. Slots let it sit 8-36 mm in front of the idler screws |
-| `xy_x_anchor` | 1 | X chain fixed end at the motor end of the left rail |
-| `xy_x_spacer` | 1 | spacer between the rail end and the anchor, if the stand's foot sticks out past the rail end. Set `spacer_t` = how far the foot sticks out from the leg + 1 mm (default 16) |
-| `xy_x_anchor_idler` | (1) | the same, mirrored, for the **idler end**: use it if your X motor sits right at the rail end (stock ExtruH), so the motor-end hole can't be reached |
+| `xy_x_anchor` | 1 | X chain fixed end: stands against the home rail's **outer side** at the motor end, under the motor mount (the gantry never gets there). Prints standing |
+| `xy_x_spacer` | 1 | between the rail side and the anchor, so the anchor clears the stand's foot. `spacer_t` = how far the foot sticks out past the rail side + 1 mm (default 16; ExtruH's foot: 15) |
 
 Ready-made plates for a 220 × 220 bed (Creality K1C):
 - `xy_plate1_k1c_<tray|2040|2020>`
@@ -53,10 +51,9 @@ Use PETG or ASA, not PLA, for the tray: PLA slowly sags under a constant load.
 | 8 | M3x10 | junction A + right A to the hex plates (3 + 3), junction C to A (2) |
 | 4 | M3x10 | endstop boards (self-tapped into the standoffs) |
 | 2 | M3x10 | carriage arm to the pen carriage back plate |
-| 1 | M3x16 + nut | Y pusher (the nut locks it) |
-| 1 | M3x20 | Y hook onto the carriage arm's bar |
+| 1 | M3x16 + nut | Y pusher, into the carriage arm's bar end (the nut locks it) |
 | 2 | M3 idler screws, 5 mm longer than the ones fitted (stock M3x20 → M3x25) | X flag |
-| 1 | M5x10 (M5x30 with the 16 mm spacer) + M5 tap | X anchor into the rail end hole |
+| 1 + 1 | M5x25 + drop-in T-nut | X anchor + spacer onto the home rail's side slot (M5 length = spacer_t + 9) |
 | 8 | M3x8 | cable chain end pieces (2 per end) |
 | 4 | M3x20 | **tray:** risers to junction A / right A |
 | 4 × 26 mm | 4 mm rod (steel or brass) + epoxy | **tray:** segment joints |
@@ -67,20 +64,20 @@ Use PETG or ASA, not PLA, for the tray: PLA slowly sags under a constant load.
 ## Assembly
 Push the gantry and pen carriage by hand. On the DLC32, `$MD` switches the motors off.
 
-**1. Junction (left gantry end)**
-1. Screw `junction_a` onto the left hex plate with 3× M3x10, into the 3 small free holes. The ExtruH
+**1. Junction (home gantry end: the left one, seen from the board side)**
+1. Screw `junction_a` onto the home hex plate with 3× M3x10, into the 3 small free holes. The ExtruH
    hex plate's own screw heads sit in pockets underneath.
-2. Screw the **X endstop** (lever pointing toward the idler end) and the **Y endstop** (lever pointing
-   along the gantry) onto the standoffs, M3x10 each. Both boards are the same part, components up; the
-   standoffs are placed so each lever ends up the right way round (the Y lever's tip points toward the
-   idler end, where the pusher hits it).
+2. Screw the **X endstop** (lever edge toward the idler end) and the **Y endstop** (lever edge toward
+   the carriage) onto the standoffs, M3x10 each. Both boards are the same part, components up; the
+   standoffs are placed so each lever ends up the right way round: the X lever's tip points toward the
+   gantry's middle, the Y lever's tip toward the tray, where the pusher hits it.
 3. Screw `junction_c` (the X-chain arm) onto junction A: 2× M3x10 from the top, heads sunk.
 
-**2. Right gantry end:** screw `right_a` onto the right hex plate (3× M3x10).
+**2. Other gantry end:** screw `right_a` onto the other hex plate (3× M3x10).
 
 **3a. Tray version**
 1. Press the four 26 mm rod pins into the tray segments dry (the printed holes are a tight fit).
-2. Set the left and right segments' risers onto junction A / right A and screw them down, 2× M3x20 each,
+2. Set the end segments' risers (`tray_left` at the home end) onto junction A / right A and screw them down, 2× M3x20 each,
    heads sunk flush.
 3. Run the pen carriage over the full Y travel. When everything is clear, take the tray off, drill the
    pin holes to 4.1 mm, roughen the pins, and epoxy the pins and joint faces on a flat surface.
@@ -91,22 +88,24 @@ Push the gantry and pen carriage by hand. On the DLC32, `$MD` switches the motor
    drop-in T-nuts in its bottom slot(s).
 
 **4. Pen carriage:** screw `carriage_arm` onto the carriage back plate, 2× M3x10, into the two free holes near
-its top. Screw `y_hook` onto the end of the arm's bar (it points toward the carriage's front) with 1× M3x20 from the bar's outer face, head sunk. Screw the M3x16 pusher + nut into the hook's tip.
+its top. Put the lock nut on the M3x16 pusher and self-tap it into the end of the arm's bar.
 
 **5. Y chain** (about 45 cm):
-- **Fixed end:** the straight end piece goes at the left end of the tray or rail, 2× M3x8.
+- **Fixed end:** the straight end piece goes at the home end of the tray or rail, 2× M3x8.
 - **Moving end:** the bending end piece goes under the arm's top pad, 2× M3x8.
 
 **6. X flag:** replace the two idler-top screws nearest the gantry with screws 5 mm longer, through the flag's
 slots. Leave them loose for now.
 
 **7. X chain** (about 1 m):
-1. Tap the left long rail's end hole M5 and screw on the anchor with M5x10 (with the spacer: M5 × 10 + spacer thickness, e.g. M5x30 for 16 mm): `x_anchor` at the motor end, or
-   `x_anchor_idler` at the idler end if the X motor sits right at the motor end.
-2. **Fixed end:** the straight end piece goes on the anchor's floor pad.
+1. Drop an M5 T-nut into the home rail's outer side slot at the motor end, under the motor mount. Set the
+   spacer against the rail and the anchor's ear against the spacer, floor strip along the rail toward the
+   idler, and screw them on with M5x25.
+2. **Fixed end:** the straight end piece goes on the anchor's pad, along the rail, chain leaving toward the
+   idler, 2× M3x8.
 3. **Moving end:** the bending end piece goes under junction C's arm.
 
-The chain lies on the table or floor beside the rail, outside the idler and motor blocks.
+The chain runs straight beside the rail, 35 mm outside its outer face: clear of the gantry wheels.
 
 **8. Set the switches** (motors off, push by hand):
 - **X:** slide the flag so the X switch clicks **1-2 mm before** the gantry touches the idler block, then
@@ -152,9 +151,13 @@ Home Z first, as cycle 1, so the pen is up before X/Y move. Then enable `soft_li
 The parametric OpenSCAD file is `xy_endstops_chains.scad`; choose `part=` and `y_rail=`. Useful parameters:
 - `back_u`: carriage back plate position;
 - `flag_slot`: X flag reach;
-- `spacer_t`: X anchor spacer thickness (foot overhang past the rail end + 1 mm, 0 = none);
+- `spacer_t`: X anchor spacer thickness (foot overhang past the rail side + 1 mm, 0 = none);
+- `xchain_v`, `anc_reach`: X chain line (35 mm outside the rail) and where its fixed end sits;
 - `tray_v`: segment lengths;
 - `pin_d`, `pin_len`: joint pins.
+
+The parts are drawn at ExtruH's y = 20 gantry end and exported mirrored (`hand()`), because the home end is
+ExtruH's mirrored end; the switch boards are placed so the real board fits.
 
 The renders (`render/`) use ExtruH's own `hbot_010.scad`. Put it in `hardware/extruh/` to rebuild them.
 
