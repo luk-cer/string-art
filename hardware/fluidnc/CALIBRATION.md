@@ -123,6 +123,18 @@ X25; drawings start at `offset_x` = 25. Change it with Park strip / Park X / Par
 Slow first: `draw_feed` 1000-1500 mm/min, acceleration as configured (1500). Raise once lines are clean.
 
 ---
+Bring-up log, 2026-12-05 (steps 1-6 done):
+- Z: new cable reversed one coil -> `direction_pin: i2so.4:low`. Z switch GND crimp was loose (homing ran
+  past it). Home Z only from pen-down (hook on the pin); `after_homing` move removed (it also ran after
+  `$HX`/`$HY` and pushed an unhomed crank past the switch).
+- X/Y: X jog ran toward the switch, Y was right -> motors swapped + both directions inverted (X now
+  i2so.5/6:low, Y i2so.1/2).
+- X switch: a washer shorted the switch board (board browned out while released). Flag moved ~4 mm
+  toward the switch; trips ~4 mm before the idler. Y trips ~1 mm before the hex plate.
+- `$H` (Z, Y, X) works. Pencil clamped at Z1, ~1-2 mm clear at Z5.
+- Open: dot test (Z0 at X50 Y50, X150 Y100, X220 Y160) left only one visible dot -> check pen pressure /
+  paper flatness, then step 7 (scale drawing).
+
 Record the final numbers here:
 
 | | value |
@@ -131,4 +143,5 @@ Record the final numbers here:
 | Y steps_per_mm | 80 |
 | X max_travel_mm | |
 | Y max_travel_mm | |
-| X / Y Vref | |
+| X / Y Vref | 1.15 V (~0.82 A) |
+| Z Vref | 0.64 V (~0.45 A) |

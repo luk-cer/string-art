@@ -68,9 +68,10 @@ axes:
       limit_neg_pin: gpio.36:low
       hard_limits: false
       pulloff_mm: 2
+      # H-bot: X uses the motor on i2so.5/6, Y the one on i2so.1/2 (tested 2026-12-05)
       stepstick:
-        step_pin: i2so.1
-        direction_pin: i2so.2:low
+        step_pin: i2so.5
+        direction_pin: i2so.6:low
 
   y:
     steps_per_mm: 80
@@ -93,8 +94,8 @@ axes:
       hard_limits: false
       pulloff_mm: 2
       stepstick:
-        step_pin: i2so.5
-        direction_pin: i2so.6
+        step_pin: i2so.1
+        direction_pin: i2so.2
 
   # Z = stepper pen lift v7 (hardware/pen-lift/stepper_pen_lift_v7.scad): crank pin r = 10 mm lifts
   # the pen holder by a hook (one-way; springs press the pen). Units = mm of crank-pin arc:
@@ -135,7 +136,8 @@ axes:
       stepstick:
         step_pin: i2so.3
         # Z+ must turn the pin UP on the right side; wrong -> i2so.4:low
-        direction_pin: i2so.4
+        # new Z cable reverses the coil (Z+ ran down, 2026-12-05)
+        direction_pin: i2so.4:low
 
   # Old servo pen lift, kept for reference:
   # z:
@@ -160,8 +162,10 @@ control:
   estop_pin: NO_PIN
 
 macros:
-  # park pen up
-  after_homing: G0 Z5
+  # no after_homing move: it also runs after $HX / $HY, and with Z not homed a G0 Z5 can push the
+  # crank past the Z switch (2026-12-05). Homing Z leaves the pen up anyway (switch - 1 mm); every plot
+  # starts with pen up.
+  after_homing: ""
 
 start:
   must_home: false
