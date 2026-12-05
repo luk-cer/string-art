@@ -38,12 +38,18 @@ class PlotterProfile:
     travel_feed: float | None = None  # mm/min for G0 travel (None = machine rapid)
     decimals: int = 3               # coordinate precision (0.001 mm is plenty)
     header: list[str] = field(default_factory=lambda: ["G21", "G90"])
-    footer: list[str] = field(default_factory=lambda: ["G0 X0 Y0"])
+    footer: list[str] = field(default_factory=list)
     # Coordinate transform: SVG / image coords are y-down, most plotters are
     # y-up with origin bottom-left. flip_y mirrors around the paper height.
     flip_y: bool = True
-    offset_x: float = 0.0
+    offset_x: float = 25.0          # = park_margin_mm: the paper starts just past the park strip
     offset_y: float = 0.0
+    # Park strip: X 0..park_margin_mm at the home (X0, idler) end stays free of paper. The pen parks
+    # there, up, at (park_x, park_y): at the end of the plot and at every M0 pause (then returns).
+    # Strokes inside the strip are refused. park_margin_mm = 0: no park move, no strip check.
+    park_margin_mm: float = 25.0
+    park_x: float = 10.0
+    park_y: float = 10.0
     # Optional pause for checking / swapping the pen every N mm of drawing
     # (0 = never). Uses M0, which GRBL treats as "program pause".
     pause_every_mm: float = 0.0
@@ -391,6 +397,7 @@ def check_bounds(p, ext, extra_lines, off_paper, paper_width, paper_height):
     coordinates), or an X/Y word in the header/footer, lies outside 0..machine size,
     or a stroke point lies off the paper. Called before anything is written."""
     import re
+    stroke_ext = list(ext)                   # strokes only, before the header / footer moves
     for line in extra_lines:
         line = (line or "").split(";")[0]
         if re.match(r"\s*G0*[01]\b", line, re.I):
@@ -400,6 +407,12 @@ def check_bounds(p, ext, extra_lines, off_paper, paper_width, paper_height):
                     v = float(m.group(1))
                     ext[i], ext[i + 2] = min(ext[i], v), max(ext[i + 2], v)
     problems = []
+    if p.park_margin_mm > 0 and stroke_ext[0] <= stroke_ext[2]:
+        if stroke_ext[0] < p.park_margin_mm - 1e-6:
+            problems.append(f"the drawing reaches X {stroke_ext[0]:.1f} mm, inside the {p.park_margin_mm:g} mm park strip "
+                            f"at the home end (raise offset_x, or set park_margin_mm to 0)")
+        if not (0 <= p.park_x < p.park_margin_mm):
+            problems.append(f"park_x {p.park_x:g} is outside the park strip X 0..{p.park_margin_mm:g}")
     if off_paper:
         pts = ", ".join(f"({x:.1f}, {y:.1f})" for x, y in off_paper)
         problems.append(f"strokes leave the {paper_width:g} x {paper_height:g} mm paper, e.g. at {pts}")
@@ -440,6 +453,11 @@ def write_gcode(polylines, path, profile=None, paper_height=None, comment=None, 
         y += p.offset_y
         ext[0], ext[1], ext[2], ext[3] = min(ext[0], x), min(ext[1], y), max(ext[2], x), max(ext[3], y)
         return f"X{fmt.format(x)} Y{fmt.format(y)}"
+
+    # park point in G-code coordinates, and in drawing coordinates (for the travel estimate)
+    park_xy = f"X{fmt.format(p.park_x)} Y{fmt.format(p.park_y)}"
+    park_pt = (p.park_x - p.offset_x,
+               ((paper_height or 0) - (p.park_y - p.offset_y)) if p.flip_y else p.park_y - p.offset_y)
 
     out = []
     if comment:
@@ -505,13 +523,26 @@ def write_gcode(polylines, path, profile=None, paper_height=None, comment=None, 
             since_pause += seg
             if p.pause_every_mm and since_pause >= p.pause_every_mm:
                 pen(p.pen_up)
-                out.append(p.pause_command)
+                if p.park_margin_mm > 0:            # park off the paper while paused, then come back
+                    out.append(f"G0 {park_xy}{travel_f}")
+                    out.append(p.pause_command)
+                    out.append(f"G0 {xy(b)}{travel_f}")
+                    d = _dist(b, park_pt)
+                    events.append(("xy", 0.0, d, None)); events.append(("xy", 0.0, d, None))
+                    travel_mm += 2 * d
+                else:
+                    out.append(p.pause_command)
                 pen(p.pen_down)
                 since_pause = 0.0
         pos = pl[-1]
 
     if pen_is_down:
         pen(p.pen_up)
+    if p.park_margin_mm > 0:
+        out.append(f"G0 {park_xy}{travel_f}")
+        if pos is not None:
+            d = _dist(pos, park_pt)
+            events.append(("xy", 0.0, d, None)); travel_mm += d
     out += list(p.footer)
 
     check_bounds(p, ext, list(p.header) + list(p.footer) + [p.pause_command], off_paper,

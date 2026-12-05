@@ -334,7 +334,10 @@ const HELP = {
   travel_feed: "Speed of pen-up moves. 0 = the machine's rapid speed.",
   decimals: "Digits after the decimal point in coordinates.",
   flip_y: "Flip the drawing vertically for plotters with the origin at the bottom left.",
-  offset_x: "Shift the whole drawing right (mm).",
+  offset_x: "Shift the whole drawing right (mm). Must be at least the park strip, so the paper starts past it.",
+  park_margin_mm: "Strip at the home end (X 0..this) kept free of paper. The pen parks there, up, at the end of the plot and at every M0 pause. 0 = no parking.",
+  park_x: "Park position X (mm, inside the park strip).",
+  park_y: "Park position Y (mm).",
   offset_y: "Shift the whole drawing up (mm).",
   pause_every_mm: "Insert an M0 pause after this much drawing, to check or swap the pen. 0 = never.",
   ink_cap: "Safety net against soaked and torn paper, for every style and the sheet layout. At the final size and true pen width, line pieces are cut where a 0.5 mm spot would get more than this many full covers of ink (paper can't get darker than 1 cover; more just scrubs it). What is drawn first is kept. 3 only touches real piles; the stats show how much was cut.",
@@ -538,8 +541,11 @@ const PROFILE = [
   {k:"travel_feed", label:"Travel feed (0 = rapid)", unit:"mm/min", min:0, max:20000, step:500, v:0},
   {k:"decimals", label:"Decimals", min:1, max:5, step:1, v:3},
   {k:"flip_y", label:"Flip Y (origin bottom-left)", type:"check", v:true},
-  {k:"offset_x", label:"Offset X", unit:"mm", min:-200, max:200, step:1, v:0},
+  {k:"offset_x", label:"Offset X", unit:"mm", min:-200, max:200, step:1, v:25},
   {k:"offset_y", label:"Offset Y", unit:"mm", min:-200, max:200, step:1, v:0},
+  {k:"park_margin_mm", label:"Park strip at home end", unit:"mm", min:0, max:100, step:1, v:25},
+  {k:"park_x", label:"Park X", unit:"mm", min:0, max:100, step:1, v:10},
+  {k:"park_y", label:"Park Y", unit:"mm", min:0, max:500, step:1, v:10},
   {k:"pause_every_mm", label:"Pause (M0) every", unit:"mm", min:0, max:500000, step:1000, v:0},
   {k:"check_bounds", label:"Refuse moves outside the machine", type:"check", v:true},
   {k:"machine_x_mm", label:"Machine: X travel", unit:"mm", min:0, max:2000, step:1, v:320},
@@ -554,7 +560,7 @@ const PROFILE = [
   {k:"pen_move_s", label:"Pen move time (if no Z in pen commands)", unit:"s", min:0, max:1, step:0.05, v:0.15},
   {k:"ink_cap", label:"Max ink per spot (0 = off)", unit:"covers", min:0, max:10, step:0.5, v:3},
 ];
-const PROFILE_TEXT = {header:"G21\nG90", footer:"G0 X0 Y0"};
+const PROFILE_TEXT = {header:"G21\nG90", footer:""};
 
 // ---------------------------------------------------------------- state
 const store = {

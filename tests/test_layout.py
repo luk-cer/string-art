@@ -9,7 +9,7 @@ from plotter.layout import parse_gcode, normalise, place, compose
 def test_roundtrip_own_gcode(tmp_path):
     pls = [[(10, 20), (30, 20), (30, 40)], [(50, 50), (60, 55)]]
     out = tmp_path / "a.gcode"
-    write_gcode(pls, out, PlotterProfile(corner_tol_mm=0, hop_up="G0 Z2"), paper_height=100)
+    write_gcode(pls, out, PlotterProfile(corner_tol_mm=0, hop_up="G0 Z2", offset_x=0, park_margin_mm=0), paper_height=100)
     got, info = parse_gcode(out.read_text())
     assert info["pen"] == "Z" and len(got) == 2
     # file is y-up (flipped around paper height 100)

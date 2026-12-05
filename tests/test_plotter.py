@@ -10,9 +10,29 @@ def test_gcode_dialect_and_flip(tmp_path):
     stats = write_gcode([[(10, 20), (30, 20)], [(30, 20), (30, 40)]], out, paper_height=100)
     lines = out.read_text().splitlines()
     assert lines[:4] == ["G21", "G90", "G0 Z5", "G4 P0.05"]
-    assert "G0 X10.000 Y80.000" in lines          # y flipped
+    assert "G0 X35.000 Y80.000" in lines          # y flipped, x past the 25 mm park strip
     assert lines.count("G0 Z0") == 1              # joined polylines: one pen-down
     assert math.isclose(stats["draw_mm"], 40)
+    assert lines[-1] == "G0 X10.000 Y10.000"      # ends parked, pen up, in the strip
+    assert lines[lines.index(lines[-1]) - 2] == "G0 Z5"
+
+
+def test_park_strip_and_pause(tmp_path):
+    import pytest
+    from plotter.gcode import OutOfBounds
+    out = tmp_path / "p.gcode"
+    # drawing inside the park strip is refused
+    with pytest.raises(OutOfBounds, match="park strip"):
+        write_gcode([[(0, 10), (20, 10)]], out, PlotterProfile(offset_x=10), paper_height=100)
+    # pause: pen up, park, M0, back to the stroke, pen down
+    write_gcode([[(0, 10), (100, 10), (100, 50)]], out, PlotterProfile(pause_every_mm=50, corner_tol_mm=0),
+                paper_height=100)
+    lines = out.read_text().splitlines()
+    i = lines.index("M0")
+    assert lines[i - 1] == "G0 X10.000 Y10.000" and lines[i + 1].startswith("G0 X125.000")
+    # park off: old behaviour, no park move
+    write_gcode([[(0, 10), (20, 10)]], out, PlotterProfile(offset_x=0, park_margin_mm=0), paper_height=100)
+    assert "G0 X10.000 Y10.000" not in out.read_text()
 
 
 def test_order_polylines_reverses():
