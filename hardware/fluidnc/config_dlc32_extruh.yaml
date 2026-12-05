@@ -1,17 +1,15 @@
 # FluidNC config: ExtruH H-bot pen plotter on MKS DLC32 V2.1
 # Based on the config pulled from the board (hardware/fluidnc/config.yaml), with:
 #   - Z changed from RC servo (gpio.22) to the stepper lever lift (hardware/pen-lift), Z socket
-#   - X/Y sensorless homing: TMC2209 over UART + DIAG wired to the X/Y limit signal pins
+#   - X/Y homing on mechanical switches (hardware/xy-endstops: X switch -> X flag on the idler,
+#     Y switch -> pusher on the carriage arm), same endstop boards as Z, at the X/Y limit connectors
 #   - Z homing on a microswitch at the Z limit connector (gpio.34)
+# Drivers: all three TMC2209 standalone (no UART): current = Vref pot, microsteps = MS1/MS2.
+#   steps_per_mm 80 = GT2 20T pulley at 1/16 (MS1 = MS2 = VDD, same as Z). Verify with the scale test
+#   (CALIBRATION.md): 1/8 -> 40, 1/32 -> 160. X and Y must use the SAME microstepping (CoreXY/H-bot).
+# The old sensorless (UART + StallGuard) version is in git history (commit 39e483e).
 #
-# UART pins: gpio.25 (TX) / gpio.26 (RX) are LCD-header pins (LCD not used with FluidNC).
-# !! Confirm which header contacts they are before wiring (see README "Finding the UART pins").
-#
-# Bring-up:
-#   1. Upload, reboot, $SS -> look for "TMC2209 ... driver test passed" for X and Y.
-#      Failed = UART wiring / address wrong. Nothing below works until this passes.
-#   2. Jog each axis, check directions.
-#   3. Set stallguard_debug: true on one axis, $H, watch SG values, tune `stallguard`.
+# Bring-up: follow CALIBRATION.md (switch test, directions, homing, scale, travel, pen).
 
 board: MKS-DLC32 V2.1
 name: ExtruH pen plotter
@@ -41,25 +39,18 @@ sdcard:
   cs_pin: gpio.15
   card_detect_pin: NO_PIN
 
-uart1:
-  # -> 1 kOhm -> PDN_UART bus
-  txd_pin: gpio.25
-  # -> PDN_UART bus directly
-  rxd_pin: gpio.26
-  baud: 115200
-  mode: 8N1
-
 axes:
   shared_stepper_disable_pin: i2so.0
-  # StallGuard: single fast pass
-  homing_runs: 1
+  # switches: fast seek, back off, slow second touch
+  homing_runs: 2
 
-  # CoreXY/H-bot: X and Y must home in separate cycles.
+  # CoreXY/H-bot: X and Y home in separate cycles (Z first, then Y, then X).
+  # Home = the idler corner (X0 Y0): X toward the idler end, Y toward the home gantry end.
   x:
     steps_per_mm: 80
     max_rate_mm_per_min: 10000
     acceleration_mm_per_sec2: 1500
-    # measure, then soft_limits: true
+    # measure (CALIBRATION.md step 6), then soft_limits: true
     max_travel_mm: 320
     soft_limits: false
     homing:
@@ -67,32 +58,17 @@ axes:
       positive_direction: false
       mpos_mm: 0
       seek_mm_per_min: 1500
-      feed_mm_per_min: 1500
-      settle_ms: 300
+      feed_mm_per_min: 150
+      settle_ms: 250
+      # seek covers max_travel x 1.1: enough from anywhere
       seek_scaler: 1.1
       feed_scaler: 1.1
     motor0:
-      # X DIAG, active HIGH on stall (no :low)
-      limit_neg_pin: gpio.36
+      # X switch (endstop board, same as Z): low while pressed
+      limit_neg_pin: gpio.36:low
       hard_limits: false
-      pulloff_mm: 3
-      tmc_2209:
-        uart_num: 1
-        # MS1=GND, MS2=GND
-        addr: 0
-        r_sense_ohms: 0.110
-        run_amps: 0.8
-        hold_amps: 0.5
-        homing_amps: 0.5
-        microsteps: 16
-        # higher = triggers more easily
-        stallguard: 40
-        stallguard_debug: false
-        toff_disable: 0
-        toff_stealthchop: 5
-        use_enable: false
-        run_mode: StealthChop
-        homing_mode: StallGuard
+      pulloff_mm: 2
+      stepstick:
         step_pin: i2so.1
         direction_pin: i2so.2:low
 
@@ -107,31 +83,16 @@ axes:
       positive_direction: false
       mpos_mm: 0
       seek_mm_per_min: 1500
-      feed_mm_per_min: 1500
-      settle_ms: 300
+      feed_mm_per_min: 150
+      settle_ms: 250
       seek_scaler: 1.1
       feed_scaler: 1.1
     motor0:
-      # Y DIAG
-      limit_neg_pin: gpio.35
+      # Y switch: low while pressed
+      limit_neg_pin: gpio.35:low
       hard_limits: false
-      pulloff_mm: 3
-      tmc_2209:
-        uart_num: 1
-        # MS1=VDD, MS2=GND
-        addr: 1
-        r_sense_ohms: 0.110
-        run_amps: 0.8
-        hold_amps: 0.5
-        homing_amps: 0.5
-        microsteps: 16
-        stallguard: 40
-        stallguard_debug: false
-        toff_disable: 0
-        toff_stealthchop: 5
-        use_enable: false
-        run_mode: StealthChop
-        homing_mode: StallGuard
+      pulloff_mm: 2
+      stepstick:
         step_pin: i2so.5
         direction_pin: i2so.6
 
