@@ -413,3 +413,24 @@ def test_paper_corners_file(tmp_path):
     for corner in ("X25.000 Y0.000", "X235.000 Y0.000", "X235.000 Y297.000", "X25.000 Y297.000"):
         assert f"G1 {corner}" in text
     assert text.count("G0 Z0") == 4 and text.rstrip().endswith("G0 X10.000 Y10.000")
+
+
+def test_pen_speed_test_uses_profile():
+    from plotter.pentest import pen_speed_test_gcode
+    from plotter.gcode import PlotterProfile
+    g = pen_speed_test_gcode(PlotterProfile(dwell_s=0, hop_up="G0 Z3"), [3000, 5000])
+    assert "G4" not in "\n".join(g) and "G0 Z3" in g          # no dwell, short hops between short strokes
+    assert any("F5000" in l for l in g) and g[-1] == "G0 X10.00 Y10.00"
+    xs = [float(l.split("X")[1].split()[0]) for l in g if l.startswith(("G0 X", "G1 X"))]
+    assert min(x for x in xs if x > 10) >= 25                 # past the park strip
+
+
+def test_surface_test_covers_paper():
+    from plotter.pentest import surface_test_gcode
+    from plotter.gcode import PlotterProfile
+    g = surface_test_gcode(PlotterProfile(dwell_s=0, hop_up="G0 Z3"), 210, 297)
+    xy = [(float(l.split("X")[1].split()[0]), float(l.split("Y")[1].split()[0]))
+          for l in g if l.startswith(("G0 X", "G1 X"))][:-1]           # last = park
+    assert min(x for x, _ in xy) >= 35 and max(x for x, _ in xy) <= 225   # paper X 25..235, 10 mm margin
+    assert min(y for _, y in xy) >= 10 and max(y for _, y in xy) <= 287
+    assert g.count("G0 Z3") > 100                                        # dash gaps use the short hop

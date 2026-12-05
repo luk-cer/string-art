@@ -125,6 +125,17 @@ the UI profile.
 G-code). Run it first on the bare bed (or on strips of masking tape): it draws an L at each corner of
 where the paper must lie. Then tape the paper with its corners in the Ls and run the plot.
 
+**Plotter panel (UI sidebar):** with "connected" ticked the UI talks to the board over WiFi (address
+192.168.50.175): Home, Paper corners, Test, Plot (each uploads its file to the SD card as
+`ui_*.gcode` when it changed, then runs it), Pen up, Pause / Resume, Stop (hold, reset, pen up).
+Speed presets re-make the current G-code at once; "quick lifts" = full lift, no dwell. (A short hop to
+Z3 did not lift the pen: the crank pin doesn't reach the hook. Measure the real clearance height
+before setting "Short hop".) Test patterns: Surface = zigzag rows (pen down all along: pale bits = the
+pen loses contact, e.g. floor defects with no board) and dash rows (a short hop in every gap: joined
+dashes = the hop drags) over the whole sheet. Pen speed = one column per speed (hatch, 10 short strokes, circle);
+pick the fastest column whose hatch is even and whose short strokes all start cleanly, then go one
+step slower.
+
 ## 11. First real plot
 Slow first: `draw_feed` 1000-1500 mm/min, acceleration as configured (1500). Raise once lines are clean.
 

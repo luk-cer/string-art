@@ -68,6 +68,12 @@ class ScribbleConfig:
     hatch_patch: int | None = None      # look-ahead patch radius for hatching (None = trace_kernel_size; app5/7: 5)
     # visual improvements (off by default = original look)
     main_lines: bool = True             # trace the contour (main) lines; False = tone layer only
+    # Which contour lines end up in the drawing: "all", or "major" = only those lying mostly on edges that
+    # survive at a coarse scale (silhouettes, big shapes; not texture). The tone layer is still built from
+    # all of them (legacy hatching starts along them), so only the small contour strokes disappear.
+    contour_keep: str = "all"
+    contour_major_px: float = 4.0       # scale (px) at which an edge counts as major (bigger = fewer)
+    contour_major_share: float = 0.6    # a line is major when this share of its points lies on such an edge
     hatch_mode: str = "legacy"          # legacy (original tracer) | clean (orientation field, spacing, no spirals)
                                         # | squiggle (one meandering maze line following flow + tone)
                                         # | freehand (hand-like looping scribble strokes, tone by feedback)
@@ -853,6 +859,30 @@ class Scribble:
         self.major_walls = major
         return binary_dilation(major)
 
+    def _keep_major_contours(self, progress=None):
+        """Drop contour lines that don't lie mostly on a coarse-scale edge (see contour_keep)."""
+        from scipy.ndimage import binary_dilation
+        from skimage.feature import canny
+        from skimage.morphology import remove_small_objects
+        c = self.cfg
+        coarse = canny(self.pix, sigma=c.contour_major_px)
+        coarse = remove_small_objects(binary_dilation(coarse), max_size=int(20 * c.contour_major_px))
+        near = binary_dilation(coarse, iterations=3)
+        h, w = near.shape
+        keep = []
+        for line in self.lines[:self.n_main]:
+            a = np.asarray(line, dtype=float)
+            if len(a) < 2:
+                continue
+            r = np.clip(np.rint(a[:, 0]).astype(int), 0, h - 1)
+            q = np.clip(np.rint(a[:, 1]).astype(int), 0, w - 1)
+            if near[r, q].mean() >= c.contour_major_share:
+                keep.append(line)
+        if progress:
+            progress(f"  major contours: kept {len(keep)} of {self.n_main}")
+        self.lines = keep + self.lines[self.n_main:]
+        self.n_main = len(keep)
+
     def add_freehand(self, progress=None):
         """Hand-like scribble: loops around a wandering centre with momentum and
         random perturbation, tone by erasing the still-needed darkness as it
@@ -972,10 +1002,18 @@ class Scribble:
         else:
             self.magnitude[:] = 0
         self.n_main = len(self.lines)
+        # major-only contours: every traced line still seeds the legacy hatching; the dropped ones are removed
+        # right after it, so neither the legacy ink cap nor an ink-aware tone layer (clean / ink / freehand /
+        # squiggle) counts them: the tone layer shades what they would have drawn.
+        major = self.cfg.contour_keep == "major" and self.n_main > 0
         if self.cfg.hatch:
             if self._has_base():
                 self.add_crosshatching(progress)      # legacy base; the tone kind below fills what's missing
+                if major:
+                    self._keep_major_contours(progress)
                 self._cap_legacy(progress)
+            elif major and self.cfg.hatch_mode != "legacy":
+                self._keep_major_contours(progress)
             if self.cfg.hatch_mode == "squiggle":
                 self.add_squiggle(progress)
             elif self.cfg.hatch_mode == "freehand":
@@ -984,7 +1022,11 @@ class Scribble:
                 self.add_clean_hatching(progress)
             else:
                 self.add_crosshatching(progress)
+                if major:
+                    self._keep_major_contours(progress)
                 self._cap_legacy(progress)
+        elif major:
+            self._keep_major_contours(progress)
         if self.cfg.smooth_main and self.cfg.smooth_main > 1:
             self.lines[:self.n_main] = [_smooth_line(l, self.cfg.smooth_main) for l in self.lines[:self.n_main]]
         if self.cfg.shape == "circle":

@@ -71,6 +71,9 @@ main{display:grid;grid-template-rows:auto 1fr auto;min-width:0}
 .stats .dl{margin-left:auto;display:flex;gap:6px}
 .stats a{color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:4px 10px;border-radius:6px}
 .err{color:var(--danger);white-space:pre-wrap}
+.mbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.mbtns .btn{padding:7px 4px;font-size:13px}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
 #anim{width:180px;accent-color:var(--accent)}
 .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px;pointer-events:none}
 @media (max-width: 860px){
@@ -122,6 +125,28 @@ main{display:grid;grid-template-rows:auto 1fr auto;min-width:0}
       <div class="row wide"><div class="stack"><label>Footer lines</label><textarea id="pf_footer"></textarea></div></div>
       <button class="btn ghost" id="profileReset" type="button">Reset profile</button>
     </details>
+
+    <h2>Plotter</h2>
+    <div class="row sel"><label for="speedSel">Speed preset</label><select id="speedSel"></select></div>
+    <div class="hint" id="speedHint"></div>
+    <div class="row sel"><label for="fncHost">Address</label><input type="text" id="fncHost"></div>
+    <label class="check"><input type="checkbox" id="fncOn"> connected <span id="fncState" class="hint" style="margin:0"></span></label>
+    <div class="mbtns">
+      <button class="btn ghost" data-m="home" type="button" title="$H: pen up, then Y and X to their switches">Home</button>
+      <button class="btn ghost" data-m="corners" type="button" title="Draws an L at each paper corner. Run on the bare bed (or tape), then put the paper in the Ls">Paper corners</button>
+      <button class="btn ghost" data-m="pentest" type="button" title="Runs the test pattern chosen below, with this profile's pen settings">Test</button>
+      <button class="btn" data-m="plot" type="button" title="Uploads the current G-code to the SD card (if it changed) and plots it">Plot</button>
+      <button class="btn ghost" data-m="pen_up" type="button">Pen up</button>
+      <button class="btn ghost" data-m="hold" type="button" title="Feed hold: stops at once, Resume goes on">Pause</button>
+      <button class="btn ghost" data-m="resume" type="button">Resume</button>
+      <button class="btn ghost danger" data-m="stop" type="button" title="Ends the job: hold, reset, pen up">Stop</button>
+    </div>
+    <div class="row sel"><label for="ptKind">Test pattern</label><select id="ptKind">
+      <option value="surface">Surface: rows over the whole paper</option>
+      <option value="speed">Pen speed: one column per speed</option></select></div>
+    <div class="hint" id="ptHint"></div>
+    <div class="row sel" id="ptFeedsRow"><label for="ptFeeds">Speeds</label><input type="text" id="ptFeeds"></div>
+    <div class="hint" id="fncMsg">Home first. Corners and Test work without a render; Plot needs one.</div>
   </div>
   <div class="renderBar">
     <button class="btn" id="renderBtn" disabled>Render</button>
@@ -193,6 +218,9 @@ const HELP = {
   dash_min_mm: "Dashed lines: drop dashes shorter than this (avoids pen stutter).",
   gap_min_mm: "Dashed lines: don't lift the pen for gaps shorter than this.",
   hatch_walls: "Hatch lines stop at contour lines: major = silhouettes and big shape edges, all = every contour line, none = hatch across.",
+  contour_keep: "all = every traced contour line. major = only lines that lie mostly on big shape edges and silhouettes (not texture, hair, skin detail). The tone layer is still built from all of them, so the shading keeps its look; only the small contour strokes go.",
+  contour_major_px: "Scale at which an edge counts as major. 4 = big shapes, 6-8 = mostly the silhouette.",
+  contour_major_share: "How much of a contour line must lie on a major edge to be kept. Higher = stricter, fewer lines.",
   hatch_major_px: "Scale at which an edge counts as major. 4 = big shapes, 6 = mostly the silhouette.",
   importance: "How much more the solver cares about likeness in important areas (red in the photo above): weight ×(1 + this). Faces are found automatically (eyes and mouth count most); tick 'Paint important areas' under the photo to add your own. 2 sharpens the face at almost no cost elsewhere; higher takes lines from the background. 0 = off.",
   "hatch:importance": "More detail in important areas (red in the photo above): line directions and tone are smoothed (1 + this) times less there, so strokes follow eyes, nose and mouth instead of sweeping past. Darkness stays the same. Faces are found automatically; tick 'Paint important areas' under the photo to add your own. 0 = off.",
@@ -429,6 +457,11 @@ const STYLE_PARAMS = {
 
     {group:"Contour lines"},
     {k:"main_lines", label:"Draw contour lines", type:"check", v:true},
+    {k:"contour_keep", label:"Keep contour lines", type:"select", opts:["all","major"], v:"all", rebuild:true},
+    {k:"contour_major_px", label:"'Major' scale (bigger = fewer)", unit:"px", min:1, max:12, step:0.5, v:4,
+     when:P => P.contour_keep === "major"},
+    {k:"contour_major_share", label:"Share on a major edge", min:0.2, max:1, step:0.05, v:0.6,
+     when:P => P.contour_keep === "major"},
     {k:"gradient_threshold", label:"Gradient threshold", min:0, max:0.3, step:0.01, v:0.05},
     {k:"cleanup_mode", label:"Line spacing rule", type:"select", opts:["adaptive","quadrant"], v:"adaptive"},
     {k:"contour_spacing_mm", label:"Line spacing on paper (max gap, 0 = px)", unit:"mm", min:0, max:8, step:0.1, v:1.0},
@@ -684,7 +717,7 @@ function buildControls(){
 }
 // scribble presets come from the server (plotter/scribble.py PRESETS) so they never drift
 let _presets = null;
-const KEEP_ON_PRESET = ["preset","max_side","dpi","contour_spacing_mm","contour_min_gap","importance","face_detect","legacy_ink_cap","rotate","shape","frame","workers","seed","simplify_px","join_px",
+const KEEP_ON_PRESET = ["preset","contour_keep","contour_major_px","contour_major_share","max_side","dpi","contour_spacing_mm","contour_min_gap","importance","face_detect","legacy_ink_cap","rotate","shape","frame","workers","seed","simplify_px","join_px",
   "hatch_mode","main_lines","freehand_density","freehand_loop_min","freehand_loop_max","freehand_advance",
   "freehand_momentum","freehand_noise","freehand_tone_jitter","freehand_wobble","freehand_flow_pull","freehand_stroke_px","freehand_walls","freehand_major_px","hatch_view_px","hatch_ink_passes","hatch_spacing_min_px","hatch_spacing_max_px","hatch_fill_px","hatch_max_turn_deg","main_momentum","smooth_main"];
 async function applyPreset(name){
@@ -716,10 +749,10 @@ function changed(){
   if(S.image) drawCrop();                 // importance overlay follows its settings
   if($("auto").checked && S.image){ clearTimeout(autoTimer); autoTimer = setTimeout(render, 350); }
 }
-function changedProfile(){ persist(); }
-$("pf_header").onchange = e => { S.profile.header = e.target.value; persist(); };
-$("pf_footer").onchange = e => { S.profile.footer = e.target.value; persist(); };
-$("profileReset").onclick = () => { S.profile = {...defaults(PROFILE), ...PROFILE_TEXT}; persist(); buildControls(); };
+function changedProfile(){ persist(); regcode(); }
+$("pf_header").onchange = e => { S.profile.header = e.target.value; persist(); regcode(); };
+$("pf_footer").onchange = e => { S.profile.footer = e.target.value; persist(); regcode(); };
+$("profileReset").onclick = () => { S.profile = {...defaults(PROFILE), ...PROFILE_TEXT}; persist(); buildControls(); regcode(); };
 $("resetParams").onclick = () => {
   S.common = defaults(COMMON); S.params[S.style] = defaults(STYLE_PARAMS[S.style]); persist(); buildControls();
 };
@@ -1081,7 +1114,137 @@ function setView(v){
 }
 document.querySelectorAll("#viewSeg button").forEach(b => b.onclick = () => setView(b.dataset.view));
 
+// ---------------------------------------------------------------- plotter panel
+// Speed presets: they only change the G-code (draw feed, pen lifts), so the current render is re-made
+// at once, no solving. "quick lifts" = full lift to pen_up, no dwell. A short hop (profile "Short hop") only
+// once the height where the pen clears the paper is measured: at Z3 the crank pin did not reach the hook.
+const SPEEDS = [
+  {id:"proven", label:"3000, full lifts (proven)", v:{draw_feed:3000, dwell_s:0.05, hop_up:""}},
+  {id:"q3000", label:"3000, quick lifts", v:{draw_feed:3000, dwell_s:0, hop_up:""}},
+  {id:"q4000", label:"4000, quick lifts", v:{draw_feed:4000, dwell_s:0, hop_up:""}},
+  {id:"q5000", label:"5000, quick lifts", v:{draw_feed:5000, dwell_s:0, hop_up:""}},
+  {id:"q6000", label:"6000, quick lifts", v:{draw_feed:6000, dwell_s:0, hop_up:""}},
+];
+function speedMatch(){
+  const m = SPEEDS.find(sp => Object.entries(sp.v).every(([k, v]) => S.profile[k] === v));
+  return m ? m.id : "custom";
+}
+function syncSpeed(){
+  $("speedSel").innerHTML = SPEEDS.map(sp => `<option value="${sp.id}">${sp.label}</option>`).join("") +
+    (speedMatch() === "custom" ? `<option value="custom">custom (profile)</option>` : "");
+  $("speedSel").value = speedMatch();
+  $("speedHint").textContent = S.profile.hop_up ? `Short hop ${S.profile.hop_up}: check the pen clears the paper there (Pen test shows it).` : "";
+}
+$("speedSel").onchange = () => {
+  const sp = SPEEDS.find(x => x.id === $("speedSel").value); if(!sp) return;
+  Object.assign(S.profile, sp.v); persist(); buildControls(); regcode();
+};
+function profileForServer(){
+  return {...S.profile, header: S.profile.header.split("\n").filter(Boolean), footer: S.profile.footer.split("\n").filter(Boolean)};
+}
+// the G-code of the current render changes: re-made on the server, uploaded again before the next plot
+let gcodeRev = 0, regTimer = null;
+function regcode(){
+  syncSpeed();
+  if(!S.result) return;
+  clearTimeout(regTimer);
+  regTimer = setTimeout(async () => {
+    try{
+      const r = await fetch("/api/regcode", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({job:S.result.job, profile:profileForServer()})});
+      const j = await r.json(); if(!r.ok) throw new Error(j.error);
+      Object.assign(S.result.stats, j.stats); gcodeRev++; showStats();
+    }catch(e){ $("stats").innerHTML = `<span class="err">G-code not re-made: ${e.message}</span>`; }
+  }, 400);
+}
+const M = {host: store.get("fnc_host", "192.168.50.175"), st:null, uploaded:{}, timer:null, busy:false};
+$("fncHost").value = M.host;
+$("fncHost").onchange = () => { M.host = $("fncHost").value.trim(); store.set("fnc_host", M.host); };
+$("ptFeeds").value = store.get("pt_feeds", "3000, 4000, 5000, 6000, 7000, 8000");
+$("ptFeeds").onchange = () => store.set("pt_feeds", $("ptFeeds").value);
+const PT_HINT = {
+  surface: "Zigzag rows (pen down all along) and dash rows (a short hop in every gap), over the whole sheet at the draw feed. Pale zigzag = the pen loses contact there; dashes joined by a line = the hop drags there.",
+  speed: "Per speed: a hatch patch, 10 short strokes, a circle. Pick the fastest column with an even hatch and clean stroke starts, then go one step slower."};
+function syncKind(){ $("ptFeedsRow").style.display = $("ptKind").value === "speed" ? "" : "none"; $("ptHint").textContent = PT_HINT[$("ptKind").value]; }
+$("ptKind").value = store.get("pt_kind", "surface");
+$("ptKind").onchange = () => { store.set("pt_kind", $("ptKind").value); syncKind(); };
+syncKind();
+// paper size in mm along X (w) and Y (h), as the renderer places it
+const PAPER_MM = {A3:[420,297], A4:[297,210], A5:[210,148], A6:[148,105], Letter:[279,216], Legal:[356,216]};
+function paperMM(){ const [a, b] = PAPER_MM[S.common.paper] || PAPER_MM.A4; return S.common.portrait ? {w:b, h:a} : {w:a, h:b}; }
+async function mcall(body){
+  const r = await fetch("/api/machine", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({host:M.host, pen_up:S.profile.pen_up, ...body})});
+  const j = await r.json(); if(!r.ok) throw new Error(j.error.replace(/^\w+Error: /, "")); return j;
+}
+function msg(t, err){ $("fncMsg").innerHTML = err ? `<span class="err">${t}</span>` : t; }
+function showState(){
+  const st = M.st, on = $("fncOn").checked;
+  if(!on){ $("fncState").textContent = ""; }
+  else if(!st){ $("fncState").textContent = "…"; }
+  else{
+    const pos = st.mpos ? ` X${st.mpos[0].toFixed(1)} Y${st.mpos[1].toFixed(1)} Z${st.mpos[2].toFixed(1)}` : "";
+    const sd = st.sd ? ` · ${st.sd[1].replace(/^\/sd\//, "")} ${st.sd[0].toFixed(1)}%` : "";
+    $("fncState").textContent = `${st.state}${pos}${sd}`;
+  }
+  const state = st ? st.state : "", idle = state === "Idle", moving = /^(Run|Jog|Home|Hold)/.test(state);
+  document.querySelectorAll(".mbtns [data-m]").forEach(b => {
+    const m = b.dataset.m;
+    b.disabled = M.busy || !on || !st || (
+      m === "home" ? !(idle || state.startsWith("Alarm")) :
+      m === "hold" ? !/^(Run|Jog|Home)/.test(state) :
+      m === "resume" ? !state.startsWith("Hold") :
+      m === "stop" ? !moving :
+      !idle || (m === "plot" && !S.result));
+  });
+}
+async function poll(){
+  clearTimeout(M.timer);
+  if(!$("fncOn").checked){ M.st = null; showState(); return; }
+  try{ M.st = await mcall({action:"status"}); }
+  catch(e){ M.st = null; msg("No answer from the plotter: " + e.message, true); }
+  showState();
+  M.timer = setTimeout(poll, M.st && M.st.state !== "Idle" ? 1000 : 2500);
+}
+$("fncOn").onchange = poll;
+async function ensureUploaded(what){
+  let key;
+  if(what === "pentest"){
+    const kind = $("ptKind").value;
+    const feeds = $("ptFeeds").value.split(/[ ,;]+/).filter(Boolean).map(Number);
+    if(kind === "speed" && (!feeds.length || feeds.some(f => !(f >= 100 && f <= 20000)))) throw new Error("speeds: numbers 100..20000, e.g. 3000, 4000, 5000");
+    const r = await fetch("/api/pentest", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({profile:profileForServer(), kind, feeds, paper:paperMM()})});
+    const j = await r.json(); if(!r.ok) throw new Error(j.error);
+    msg("Uploading test pattern…");
+    await mcall({action:"upload", what:["pentest"], pentest_job:j.job});
+    return;
+  }
+  if(!S.result) throw new Error("render something first");
+  key = `${S.result.job}:${gcodeRev}`;
+  if(M.uploaded[what] === key) return;
+  msg(`Uploading ${what === "plot" ? "the plot" : "paper corners"} to the SD card…`);
+  await mcall({action:"upload", what:[what], job:S.result.job});
+  M.uploaded[what] = key;
+}
+const MLABEL = {home:"Homing", corners:"Paper corners", pentest:"Test", plot:"Plot", pen_up:"Pen up", hold:"Paused", resume:"Resumed", stop:"Stopped"};
+document.querySelectorAll(".mbtns [data-m]").forEach(b => b.onclick = async () => {
+  const m = b.dataset.m;
+  if(m === "stop" && !confirm("Stop the job? It can't be resumed.")) return;
+  M.busy = !["hold", "stop"].includes(m); showState();
+  try{
+    let j;
+    if(["corners", "pentest", "plot"].includes(m)){
+      await ensureUploaded(m);
+      j = await mcall({action:"run", file:m});
+    } else j = await mcall({action:m});
+    msg(`${MLABEL[m]}: ${j.ok || j.state || "ok"}`);
+  }catch(e){ msg(`${MLABEL[m]} failed: ${e.message}`, true); }
+  finally{ M.busy = false; poll(); }
+});
+
 buildControls();
+syncSpeed(); showState();
 new ResizeObserver(() => S.result ? draw() : null).observe($("stage"));
 </script>
 </body>

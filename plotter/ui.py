@@ -29,10 +29,19 @@ from . import stringart as sa
 from .gcode import PlotterProfile
 
 HERE = Path(__file__).parent
+SD_NAMES = {"plot": "ui_plot.gcode", "corners": "ui_corners.gcode", "pentest": "ui_pentest.gcode"}
 MAX_UPLOAD = 40 * 1024 * 1024
 MAX_SIDE = 2000
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
-FILE_RE = re.compile(r"^(plot\.(gcode|svg|json)|plot_corners\.gcode|print(_plate|_lines)?\.(stl|3mf))$")
+FILE_RE = re.compile(r"^(plot\.(gcode|svg|json)|plot_corners\.gcode|pen_test\.gcode|print(_plate|_lines)?\.(stl|3mf))$")
+
+
+def _store_lines(jdir, pls, pw, ph, comment, no_round=False):
+    """Keep the final paper polylines, so the G-code can be made again with another profile
+    (speed, pen commands) without solving the drawing again."""
+    (jdir / "plot_lines.json").write_text(json.dumps(
+        {"paper": [pw, ph], "comment": comment, "no_round": no_round,
+         "polylines": [[[round(x, 4), round(y, 4)] for x, y in pl] for pl in pls]}))
 
 
 def _png_data_url(darkness):
@@ -143,6 +152,7 @@ class App:
         jdir = self.work / "jobs" / job
         jdir.mkdir(parents=True)
         stats = pipeline.export(res, str(jdir / "plot"), profile, comment=f"{style} {comment}")
+        _store_lines(jdir, res.polylines, res.paper_w, res.paper_h, f"{style} {comment}")
         info = {k: v for k, v in res.info.items() if k != "nail_strokes"}
         meta = {"style": style, "params": params, "profile": profile_d,
                 "stats": stats, "info": info, "image": image, **(extra or {})}
@@ -231,6 +241,7 @@ class App:
         jdir.mkdir(parents=True)
         stats = write_gcode(pls, str(jdir / "plot.gcode"), profile, paper_height=ph, paper_width=pw,
                             comment=f"composed sheet: {len(keys)} photos on {pw:g} x {ph:g} mm")
+        _store_lines(jdir, pls, pw, ph, f"composed sheet: {len(keys)} photos on {pw:g} x {ph:g} mm")
         stats["ink_removed_pct"] = round(ink["ink_removed_pct"], 1)
         write_svg(pls, str(jdir / "plot.svg"), pw, ph, pen)
         meta = {"style": "compose", "params": {"paper": paper, "items": req.get("items")},
@@ -408,6 +419,7 @@ class App:
         pls, ink = limit_ink(pls, pen, profile.ink_cap, profile.ink_cell_mm)
         stats = write_gcode(pls, str(jdir / "plot.gcode"), profile, paper_height=ph, paper_width=pw,
                             comment=f"sheet layout: {len(items)} drawings on {pw:g} x {ph:g} mm")
+        _store_lines(jdir, pls, pw, ph, f"sheet layout: {len(items)} drawings on {pw:g} x {ph:g} mm", no_round=True)
         stats["ink_removed_pct"] = round(ink["ink_removed_pct"], 1)
         write_svg(pls, str(jdir / "plot.svg"), pw, ph, pen)
         meta = {"style": "layout", "params": {"paper": paper, "items": items}, "profile": req.get("profile"),
@@ -415,6 +427,108 @@ class App:
         (jdir / "plot.json").write_text(json.dumps(meta, indent=1, default=str))
         return {"job": job, "stats": stats,
                 "files": {**{ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")}, "corners": f"/api/file/{job}/plot_corners.gcode"}}
+
+    # -- G-code again with another profile (speed presets) -------------------------------
+    def regcode(self, req):
+        from .gcode import write_gcode
+        job = req["job"]
+        if not ID_RE.match(job):
+            raise ValueError("bad job")
+        jdir = self.work / "jobs" / job
+        src = jdir / "plot_lines.json"
+        if not src.exists():
+            raise FileNotFoundError("this render is too old to re-make; render it again")
+        d = json.loads(src.read_text())
+        profile = pipeline.config_from_dict(PlotterProfile, req.get("profile") or {})
+        if d.get("no_round"):
+            profile.corner_tol_mm = 0.0
+        pw, ph = d["paper"]
+        stats = write_gcode(d["polylines"], str(jdir / "plot.gcode"), profile, paper_height=ph,
+                            paper_width=pw, comment=d["comment"] + " (G-code re-made with a new profile)")
+        meta = json.loads((jdir / "plot.json").read_text())
+        stats["ink_removed_pct"] = (meta.get("stats") or {}).get("ink_removed_pct", 0)
+        meta["stats"], meta["profile"] = stats, req.get("profile")
+        (jdir / "plot.json").write_text(json.dumps(meta, indent=1, default=str))
+        return {"stats": stats}
+
+    def pen_test(self, req):
+        """A test pattern as a job of its own (G-code only): kind 'speed' (pen speed columns) or
+        'surface' (zigzag / dash rows over the whole paper)."""
+        from .pentest import pen_speed_test_gcode, surface_test_gcode
+        profile = pipeline.config_from_dict(PlotterProfile, req.get("profile") or {})
+        if req.get("kind") == "surface":
+            lines = surface_test_gcode(profile, float(req["paper"]["w"]), float(req["paper"]["h"]))
+        else:
+            feeds = [float(f) for f in req.get("feeds") or []] or None
+            lines = pen_speed_test_gcode(profile, feeds) if feeds else pen_speed_test_gcode(profile)
+        job = uuid.uuid4().hex
+        jdir = self.work / "jobs" / job
+        jdir.mkdir(parents=True)
+        (jdir / "pen_test.gcode").write_text("\n".join(lines) + "\n")
+        return {"job": job, "file": f"/api/file/{job}/pen_test.gcode", "lines": len(lines)}
+
+    # -- the plotter (FluidNC over WiFi) ------------------------------------------------
+    def machine(self, req):
+        from .fluidnc import FluidNC
+        fnc = FluidNC(req.get("host"))
+        act = req.get("action")
+        if act == "status":
+            return fnc.status()
+        if act in ("hold", "resume"):
+            fnc.realtime("!" if act == "hold" else "~")
+            return fnc.status()
+        if act == "stop":
+            return self._stop(fnc, req.get("pen_up") or "G0 Z5")
+        st = fnc.status()
+        if act == "home":
+            if st["state"] not in ("Idle", "Alarm"):
+                raise ValueError(f"plotter is {st['state']}: wait or stop first")
+            fnc.line("$H")
+            return {"ok": f"homing (was {st['state']})"}
+        if st["state"] != "Idle":
+            raise ValueError(f"plotter is {st['state']}, not Idle" +
+                             (": home it first" if st["state"].startswith("Alarm") else ""))
+        if act == "pen_up":
+            fnc.line(req.get("pen_up") or "G0 Z5")
+            return {"ok": "pen up"}
+        if act == "upload":
+            done = {}
+            for what in req.get("what") or []:
+                if what == "pentest":
+                    data = self.job_file(req["pentest_job"], "pen_test.gcode").read_bytes()
+                else:
+                    data = self.job_file(req["job"], "plot.gcode" if what == "plot" else "plot_corners.gcode").read_bytes()
+                done[what] = fnc.upload(SD_NAMES[what], data)
+            return {"ok": "uploaded " + ", ".join(f"{SD_NAMES[k]} ({v / 1e6:.2f} MB)" for k, v in done.items())}
+        if act == "run":
+            name = SD_NAMES[req["file"]]
+            if f"[FILE: {name}|" not in fnc.command("$SD/List"):
+                raise ValueError(f"{name} is not on the SD card: upload it first")
+            fnc.command(f"$SD/Run=/{name}")
+            for _ in range(15):
+                time.sleep(0.2)
+                st = fnc.status()
+                if st["state"] != "Idle" or st["sd"]:
+                    return {"ok": f"running {name}"}
+            raise RuntimeError(f"the plotter did not start {name}")
+        raise ValueError(f"unknown action {act!r}")
+
+    @staticmethod
+    def _stop(fnc, pen_up):
+        """Feed hold, wait until stopped, reset (aborts the job without losing position), pen up."""
+        fnc.realtime("!")
+        for _ in range(30):
+            st = fnc.status()
+            if st["state"] in ("Idle", "Hold:0") or st["state"].startswith("Alarm"):
+                break
+            time.sleep(0.1)
+        fnc.realtime("reset")
+        time.sleep(1.0)
+        st = fnc.status()
+        if st["state"] == "Idle":
+            fnc.line(pen_up)
+            return {"ok": "stopped, pen up"}
+        return {"ok": f"stopped; plotter is {st['state']}: home before the next job"}
 
     def job_file(self, job, name):
         if not ID_RE.match(job) or not FILE_RE.match(name):
@@ -512,6 +626,12 @@ def make_handler(app):
                     self._send(200, app.compose_item(json.loads(body)))
                 elif self.path == "/api/compose/export":
                     self._send(200, app.compose_export(json.loads(body)))
+                elif self.path == "/api/regcode":
+                    self._send(200, app.regcode(json.loads(body)))
+                elif self.path == "/api/pentest":
+                    self._send(200, app.pen_test(json.loads(body)))
+                elif self.path == "/api/machine":
+                    self._send(200, app.machine(json.loads(body)))
                 elif self.path.startswith("/api/mask/"):
                     self._send(200, app.save_mask(self.path.rsplit("/", 1)[1], body))
                 else:
