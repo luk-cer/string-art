@@ -30,3 +30,13 @@ hardware/xy-endstops/*.zip
 hardware/pen-lift/out/
 hardware/pen-lift/printables/*.pdf
 hardware/xy-endstops/mine/*.stl
+
+# personal photos and anything rendered from them: keep local, never commit
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.heic
+*.HEIC
+/*.png
+scribble-code/images/
