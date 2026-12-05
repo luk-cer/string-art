@@ -32,7 +32,7 @@ HERE = Path(__file__).parent
 MAX_UPLOAD = 40 * 1024 * 1024
 MAX_SIDE = 2000
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
-FILE_RE = re.compile(r"^(plot\.(gcode|svg|json)|print(_plate|_lines)?\.(stl|3mf))$")
+FILE_RE = re.compile(r"^(plot\.(gcode|svg|json)|plot_corners\.gcode|print(_plate|_lines)?\.(stl|3mf))$")
 
 
 def _png_data_url(darkness):
@@ -168,7 +168,7 @@ class App:
             "stats": {**stats, **info, "seconds": round(elapsed, 1)},
             "images": {"target": _png_data_url(res.target),
                        "simulation": _png_data_url(res.simulation)},
-            "files": {ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")},
+            "files": {**{ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")}, "corners": f"/api/file/{job}/plot_corners.gcode"},
         }
 
     # -- compose: several photos, each solved at the size of its frame on the sheet ---------
@@ -237,7 +237,7 @@ class App:
                 "profile": req.get("profile"), "stats": stats}
         (jdir / "plot.json").write_text(json.dumps(meta, indent=1, default=str))
         return {"job": job, "stats": stats,
-                "files": {ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")}}
+                "files": {**{ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")}, "corners": f"/api/file/{job}/plot_corners.gcode"}}
 
     def suggest(self, req):
         """Optimise string-art tone settings for the uploaded photo."""
@@ -414,7 +414,7 @@ class App:
                 "stats": stats}
         (jdir / "plot.json").write_text(json.dumps(meta, indent=1, default=str))
         return {"job": job, "stats": stats,
-                "files": {ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")}}
+                "files": {**{ext: f"/api/file/{job}/plot.{ext}" for ext in ("gcode", "svg", "json")}, "corners": f"/api/file/{job}/plot_corners.gcode"}}
 
     def job_file(self, job, name):
         if not ID_RE.match(job) or not FILE_RE.match(name):

@@ -121,6 +121,10 @@ X25: drawings are placed past the strip automatically (`offset_x` = 0 means the 
 strip's end; raise it to move the drawing further). Change the strip with Park strip / Park X / Park Y in
 the UI profile.
 
+**Placing the paper:** every plot also gets `plot_corners.gcode` (UI: "Paper corners" link next to
+G-code). Run it first on the bare bed (or on strips of masking tape): it draws an L at each corner of
+where the paper must lie. Then tape the paper with its corners in the Ls and run the plot.
+
 ## 11. First real plot
 Slow first: `draw_feed` 1000-1500 mm/min, acceleration as configured (1500). Raise once lines are clean.
 

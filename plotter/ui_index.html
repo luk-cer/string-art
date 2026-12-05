@@ -960,7 +960,7 @@ function showStats(){
   if(s.draw_minutes != null)
     parts.push(`<span title="Drawing time with braking at joints vs. everything at full feed; then pen up/down time">drawing <b>${fmtMin(s.draw_minutes)}</b> (full feed ${fmtMin(s.draw_ideal_minutes)}), pen moves <b>${fmtMin(s.pen_lift_minutes)}</b></span>`);
   parts.push(`<span style="color:var(--muted)">computed in ${s.seconds}s</span>`);
-  parts.push(`<span class="dl"><a href="${f.gcode}" download>G-code</a><a href="${f.svg}" download>SVG</a><a href="${f.json}" download>JSON</a></span>`);
+  parts.push(`<span class="dl"><a href="${f.corners}" download title="Run this first on the bare bed: draws an L at each paper corner. Then tape the paper into the Ls and run the plot.">Paper corners</a><a href="${f.gcode}" download>G-code</a><a href="${f.svg}" download>SVG</a><a href="${f.json}" download>JSON</a></span>`);
   $("stats").innerHTML = parts.join("");
 }
 

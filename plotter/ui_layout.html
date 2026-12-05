@@ -437,7 +437,7 @@ $("exportBtn").onclick = async () => {
     setStats(`<span>pen lifts <b>${s.pen_lifts}</b></span><span>ink <b>${(s.draw_mm/1000).toFixed(1)} m</b></span>
       <span>travel <b>${(s.travel_mm/1000).toFixed(1)} m</b></span><span>plot time ≈ <b>${fmtMin(s.est_minutes)}</b></span>
       ${s.ink_removed_pct > 0.05 ? `<span title="Overdraw cut by the ink cap (pen width = 'Preview pen' above)">ink cap cut <b>${s.ink_removed_pct}%</b></span>` : ""}
-      <span style="margin-left:auto;display:flex;gap:6px"><a href="${f.gcode}" download>G-code</a><a href="${f.svg}" download>SVG</a></span>`);
+      <span style="margin-left:auto;display:flex;gap:6px"><a href="${f.corners}" download title="Run this first on the bare bed: draws an L at each paper corner. Then tape the paper into the Ls and run the plot.">Paper corners</a><a href="${f.gcode}" download>G-code</a><a href="${f.svg}" download>SVG</a></span>`);
   }catch(e){ setStats(`<span class="err">${e.message}</span>`); }
   $("exportBtn").disabled = !L.items.length;
 };

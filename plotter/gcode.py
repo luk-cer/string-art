@@ -428,6 +428,32 @@ def check_bounds(p, ext, extra_lines, off_paper, paper_width, paper_height):
                           ". Use a smaller paper size, more padding, or change the offsets.")
 
 
+def paper_corners_gcode(profile, paper_width, paper_height, arm_mm=15.0):
+    """G-code that draws an L at each corner of where the paper must lie (same placement as
+    write_gcode: X from park_margin_mm + offset_x, Y from offset_y). Run it on the bare bed (or on
+    masking tape) before the plot, then lay the paper with its corners in the Ls."""
+    p = profile
+    fmt = f"{{:.{p.decimals}f}}"
+    x0 = p.park_margin_mm + p.offset_x
+    y0 = p.offset_y
+    x1, y1 = x0 + paper_width, y0 + paper_height
+    mx = p.machine_x_mm if p.check_bounds and p.machine_x_mm > 0 else math.inf
+    my = p.machine_y_mm if p.check_bounds and p.machine_y_mm > 0 else math.inf
+    a = min(arm_mm, paper_width / 2, paper_height / 2)
+
+    def pt(x, y):
+        return f"X{fmt.format(min(max(x, 0.0), mx))} Y{fmt.format(min(max(y, 0.0), my))}"
+
+    out = [f"; paper corners: {paper_width:g} x {paper_height:g} mm paper at X {x0:g}..{x1:g}, Y {y0:g}..{y1:g}",
+           "; run on the bare bed, then lay the paper with its corners in the Ls", *p.header, p.pen_up]
+    for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x1, y1, -1, -1), (x0, y1, 1, -1)):
+        out += [f"G0 {pt(cx + sx * a, cy)}", p.pen_down, f"G1 {pt(cx, cy)} F{min(p.draw_feed, 1500):g}",
+                f"G1 {pt(cx, cy + sy * a)}", p.pen_up]
+    if p.park_margin_mm > 0:
+        out.append(f"G0 X{fmt.format(p.park_x)} Y{fmt.format(p.park_y)}")
+    return out
+
+
 def write_gcode(polylines, path, profile=None, paper_height=None, comment=None, paper_width=None):
     """Write polylines (lists of (x, y) in mm, y-down) as plotter G-code.
 
@@ -550,6 +576,11 @@ def write_gcode(polylines, path, profile=None, paper_height=None, comment=None, 
                  paper_width, paper_height)
     with open(path, "w") as f:
         f.write("\n".join(out) + "\n")
+    if paper_width is not None and paper_height is not None:
+        path = str(path)
+        stem = path[:-6] if path.lower().endswith(".gcode") else path
+        with open(stem + "_corners.gcode", "w") as f:
+            f.write("\n".join(paper_corners_gcode(p, paper_width, paper_height)) + "\n")
 
     lifts = sum(1 for line in out if line == p.pen_up or (p.hop_up and line == p.hop_up))
     t = estimate_time(events, p)

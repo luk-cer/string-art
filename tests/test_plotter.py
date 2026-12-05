@@ -402,3 +402,14 @@ def test_short_hop_for_short_travel(tmp_path):
     assert st["pen_lifts"] == 4
     full = write_gcode(pls, out, PlotterProfile(dwell_s=0), paper_height=210)
     assert st["pen_lift_minutes"] < full["pen_lift_minutes"]
+
+
+def test_paper_corners_file(tmp_path):
+    from plotter.gcode import write_gcode, PlotterProfile
+    out = tmp_path / "plot.gcode"
+    write_gcode([[(10, 10), (50, 50)]], str(out), PlotterProfile(), paper_height=297, paper_width=210)
+    text = (tmp_path / "plot_corners.gcode").read_text()
+    # paper sits at X 25..235 (past the park strip), Y 0..297
+    for corner in ("X25.000 Y0.000", "X235.000 Y0.000", "X235.000 Y297.000", "X25.000 Y297.000"):
+        assert f"G1 {corner}" in text
+    assert text.count("G0 Z0") == 4 and text.rstrip().endswith("G0 X10.000 Y10.000")
