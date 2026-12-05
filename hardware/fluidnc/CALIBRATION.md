@@ -117,7 +117,9 @@ From the config notes (pen lift v7):
 ## 10. Park strip
 The G-code generator keeps X 0..25 mm (the home end) free of paper and parks the pen there, up, at X10 Y10:
 at the end of every plot and at each M0 pause (it returns to the stroke afterwards). Tape the paper past
-X25; drawings start at `offset_x` = 25. Change it with Park strip / Park X / Park Y in the UI profile.
+X25: drawings are placed past the strip automatically (`offset_x` = 0 means the paper's edge is at the
+strip's end; raise it to move the drawing further). Change the strip with Park strip / Park X / Park Y in
+the UI profile.
 
 ## 11. First real plot
 Slow first: `draw_feed` 1000-1500 mm/min, acceleration as configured (1500). Raise once lines are clean.

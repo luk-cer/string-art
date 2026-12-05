@@ -334,7 +334,7 @@ const HELP = {
   travel_feed: "Speed of pen-up moves. 0 = the machine's rapid speed.",
   decimals: "Digits after the decimal point in coordinates.",
   flip_y: "Flip the drawing vertically for plotters with the origin at the bottom left.",
-  offset_x: "Shift the whole drawing right (mm). Must be at least the park strip, so the paper starts past it.",
+  offset_x: "Extra shift of the drawing along X (mm). The paper already starts just past the park strip; this moves it further.",
   park_margin_mm: "Strip at the home end (X 0..this) kept free of paper. The pen parks there, up, at the end of the plot and at every M0 pause. 0 = no parking.",
   park_x: "Park position X (mm, inside the park strip).",
   park_y: "Park position Y (mm).",
@@ -541,7 +541,7 @@ const PROFILE = [
   {k:"travel_feed", label:"Travel feed (0 = rapid)", unit:"mm/min", min:0, max:20000, step:500, v:0},
   {k:"decimals", label:"Decimals", min:1, max:5, step:1, v:3},
   {k:"flip_y", label:"Flip Y (origin bottom-left)", type:"check", v:true},
-  {k:"offset_x", label:"Offset X", unit:"mm", min:-200, max:200, step:1, v:25},
+  {k:"offset_x", label:"Offset X (past park strip)", unit:"mm", min:0, max:200, step:1, v:0},
   {k:"offset_y", label:"Offset Y", unit:"mm", min:-200, max:200, step:1, v:0},
   {k:"park_margin_mm", label:"Park strip at home end", unit:"mm", min:0, max:100, step:1, v:25},
   {k:"park_x", label:"Park X", unit:"mm", min:0, max:100, step:1, v:10},
@@ -553,8 +553,8 @@ const PROFILE = [
   {k:"corner_tol_mm", label:"Round corners within", unit:"mm", min:0, max:0.2, step:0.01, v:0.05},
   {k:"accel_mm_s2", label:"Machine: X/Y acceleration", unit:"mm/s²", min:100, max:10000, step:100, v:4000},
   {k:"rapid_feed", label:"Machine: X/Y max rate", unit:"mm/min", min:1000, max:30000, step:500, v:12000},
-  {k:"z_accel_mm_s2", label:"Machine: Z acceleration", unit:"mm/s²", min:50, max:5000, step:50, v:300},
-  {k:"z_rapid_feed", label:"Machine: Z max rate", unit:"mm/min", min:100, max:10000, step:100, v:3000},
+  {k:"z_accel_mm_s2", label:"Machine: Z acceleration", unit:"mm/s²", min:50, max:5000, step:50, v:1200},
+  {k:"z_rapid_feed", label:"Machine: Z max rate", unit:"mm/min", min:100, max:10000, step:100, v:4000},
   {k:"junction_deviation_mm", label:"Machine: junction deviation", unit:"mm", min:0.001, max:0.2, step:0.001, v:0.01},
   {k:"planner_blocks", label:"Machine: planner blocks", min:4, max:128, step:1, v:16},
   {k:"pen_move_s", label:"Pen move time (if no Z in pen commands)", unit:"s", min:0, max:1, step:0.05, v:0.15},
@@ -568,12 +568,25 @@ const store = {
   set(k, v){ try{ localStorage.setItem("plotterui."+k, JSON.stringify(v)); }catch(e){} },
 };
 const defaults = list => Object.fromEntries(list.filter(p => p.k).map(p => [p.k, p.v]));
+// Values measured on the machine (hardware/fluidnc/CALIBRATION.md). When they change, bump MACHINE_REV:
+// a browser that saved the profile before gets these keys reset to the new defaults (the rest is kept).
+const MACHINE_REV = "2026-12-05b";
+const MACHINE_KEYS = ["draw_feed", "accel_mm_s2", "rapid_feed", "z_accel_mm_s2", "z_rapid_feed",
+  "machine_x_mm", "machine_y_mm", "offset_x", "park_margin_mm", "park_x", "park_y", "footer"];
+function storedProfile(){
+  const p = store.get("profile", {});
+  if (store.get("machine_rev", "") !== MACHINE_REV){
+    MACHINE_KEYS.forEach(k => delete p[k]);
+    store.set("profile", p); store.set("machine_rev", MACHINE_REV);
+  }
+  return p;
+}
 const S = {
   style: (s => ["stringart","hatch","scribble"].includes(s) ? s : "stringart")(store.get("style", "stringart")),
   common: {...defaults(COMMON), ...store.get("common", {})},
   params: Object.fromEntries(Object.keys(STYLE_PARAMS).map(s =>
             [s, {...defaults(STYLE_PARAMS[s]), ...store.get("params."+s, {})}])),
-  profile: {...defaults(PROFILE), ...PROFILE_TEXT, ...store.get("profile", {})},
+  profile: {...defaults(PROFILE), ...PROFILE_TEXT, ...storedProfile()},
   image: null,        // {id, width, height, url, crop}
   crop: null,         // [x,y,w,h]
   result: null,

@@ -21,9 +21,12 @@ def test_park_strip_and_pause(tmp_path):
     import pytest
     from plotter.gcode import OutOfBounds
     out = tmp_path / "p.gcode"
-    # drawing inside the park strip is refused
+    # the drawing is placed past the strip on its own: x 0 -> X25 (strip) + 10 (offset) = X35
+    write_gcode([[(0, 10), (20, 10)]], out, PlotterProfile(offset_x=10), paper_height=100)
+    assert "G0 X35.000 Y90.000" in out.read_text()
+    # only a negative offset can push it into the strip: refused
     with pytest.raises(OutOfBounds, match="park strip"):
-        write_gcode([[(0, 10), (20, 10)]], out, PlotterProfile(offset_x=10), paper_height=100)
+        write_gcode([[(0, 10), (20, 10)]], out, PlotterProfile(offset_x=-10), paper_height=100)
     # pause: pen up, park, M0, back to the stroke, pen down
     write_gcode([[(0, 10), (100, 10), (100, 50)]], out, PlotterProfile(pause_every_mm=50, corner_tol_mm=0),
                 paper_height=100)

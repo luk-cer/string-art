@@ -42,11 +42,12 @@ class PlotterProfile:
     # Coordinate transform: SVG / image coords are y-down, most plotters are
     # y-up with origin bottom-left. flip_y mirrors around the paper height.
     flip_y: bool = True
-    offset_x: float = 25.0          # = park_margin_mm: the paper starts just past the park strip
+    offset_x: float = 0.0           # extra X shift: the paper starts at park_margin_mm + offset_x
     offset_y: float = 0.0
     # Park strip: X 0..park_margin_mm at the home (X0, idler) end stays free of paper. The pen parks
     # there, up, at (park_x, park_y): at the end of the plot and at every M0 pause (then returns).
-    # Strokes inside the strip are refused. park_margin_mm = 0: no park move, no strip check.
+    # Drawings are placed past the strip automatically (G-code X = drawing x + park_margin_mm + offset_x),
+    # so they never reach it unless offset_x is negative. park_margin_mm = 0: no park move, no strip.
     park_margin_mm: float = 25.0
     park_x: float = 10.0
     park_y: float = 10.0
@@ -63,8 +64,8 @@ class PlotterProfile:
     # limited look-ahead, full stop at every pen move and dwell.
     accel_mm_s2: float = 4000.0
     rapid_feed: float = 12000.0           # max_rate_mm_per_min of X/Y (G0 speed)
-    z_accel_mm_s2: float = 300.0
-    z_rapid_feed: float = 3000.0
+    z_accel_mm_s2: float = 1200.0
+    z_rapid_feed: float = 4000.0
     junction_deviation_mm: float = 0.01   # FluidNC default
     planner_blocks: int = 16              # FluidNC default
     # Bounds check: refuse G-code with any X/Y target outside 0..machine size (G-code coordinates,
@@ -410,7 +411,7 @@ def check_bounds(p, ext, extra_lines, off_paper, paper_width, paper_height):
     if p.park_margin_mm > 0 and stroke_ext[0] <= stroke_ext[2]:
         if stroke_ext[0] < p.park_margin_mm - 1e-6:
             problems.append(f"the drawing reaches X {stroke_ext[0]:.1f} mm, inside the {p.park_margin_mm:g} mm park strip "
-                            f"at the home end (raise offset_x, or set park_margin_mm to 0)")
+                            f"at the home end (offset_x is negative: raise it to 0 or more)")
         if not (0 <= p.park_x < p.park_margin_mm):
             problems.append(f"park_x {p.park_x:g} is outside the park strip X 0..{p.park_margin_mm:g}")
     if off_paper:
@@ -448,7 +449,7 @@ def write_gcode(polylines, path, profile=None, paper_height=None, comment=None, 
         if paper_width is not None and paper_height is not None and len(off_paper) < 3 and not (
                 -0.01 <= pt[0] <= paper_width + 0.01 and -0.01 <= pt[1] <= paper_height + 0.01):
             off_paper.append(pt)
-        x = pt[0] + p.offset_x
+        x = pt[0] + p.park_margin_mm + p.offset_x
         y = (paper_height - pt[1]) if p.flip_y else pt[1]
         y += p.offset_y
         ext[0], ext[1], ext[2], ext[3] = min(ext[0], x), min(ext[1], y), max(ext[2], x), max(ext[3], y)
@@ -456,7 +457,7 @@ def write_gcode(polylines, path, profile=None, paper_height=None, comment=None, 
 
     # park point in G-code coordinates, and in drawing coordinates (for the travel estimate)
     park_xy = f"X{fmt.format(p.park_x)} Y{fmt.format(p.park_y)}"
-    park_pt = (p.park_x - p.offset_x,
+    park_pt = (p.park_x - p.park_margin_mm - p.offset_x,
                ((paper_height or 0) - (p.park_y - p.offset_y)) if p.flip_y else p.park_y - p.offset_y)
 
     out = []
