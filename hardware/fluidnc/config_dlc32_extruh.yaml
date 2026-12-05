@@ -47,12 +47,14 @@ axes:
   # CoreXY/H-bot: X and Y home in separate cycles (Z first, then Y, then X).
   # Home = the idler corner (X0 Y0): X toward the idler end, Y toward the home gantry end.
   x:
-    steps_per_mm: 80
-    max_rate_mm_per_min: 10000
-    acceleration_mm_per_sec2: 1500
-    # measure (CALIBRATION.md step 6), then soft_limits: true
-    max_travel_mm: 320
-    soft_limits: false
+    # 80 nominal (GT2 20T, 1/16); scale drawing 200x150 measured 200.7x150.5 -> 80x200/200.7 (2026-12-05)
+    steps_per_mm: 79.72
+    # speed test 2026-12-05 (make_speed_test.py): no lost steps up to 15000 / 5000, belts vibrate at 15000
+    max_rate_mm_per_min: 12000
+    acceleration_mm_per_sec2: 4000
+    # measured 2026-12-05: gantry ~7 mm short of the motor end at X515 (any Y)
+    max_travel_mm: 515
+    soft_limits: true
     homing:
       cycle: 3
       positive_direction: false
@@ -74,11 +76,14 @@ axes:
         direction_pin: i2so.6:low
 
   y:
-    steps_per_mm: 80
-    max_rate_mm_per_min: 10000
-    acceleration_mm_per_sec2: 1500
-    max_travel_mm: 380
-    soft_limits: false
+    # 80 nominal (GT2 20T, 1/16); scale drawing 200x150 measured 200.7x150.5 -> 80x200/200.7 (2026-12-05)
+    steps_per_mm: 79.72
+    # speed test 2026-12-05 (make_speed_test.py): no lost steps up to 15000 / 5000, belts vibrate at 15000
+    max_rate_mm_per_min: 12000
+    acceleration_mm_per_sec2: 4000
+    # measured 2026-12-05: carriage ~7 mm short of the right hex plate at Y330
+    max_travel_mm: 330
+    soft_limits: true
     homing:
       cycle: 2
       positive_direction: false
@@ -124,8 +129,9 @@ axes:
       seek_mm_per_min: 400
       feed_mm_per_min: 100
       settle_ms: 200
-      # seek up to 25.6 mm (~150 deg): enough from the pin at the bottom
-      seek_scaler: 1.6
+      # seek up to 64 mm (one full crank turn, r 10 -> 62.8 mm): the crank has no stop and can sit
+      # anywhere after power-off, so one search must reach the switch from any angle (2026-12-05)
+      seek_scaler: 4.0
       feed_scaler: 1.1
     motor0:
       # endstop board: verified on the machine, Pn:Z only while pressed

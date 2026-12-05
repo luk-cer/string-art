@@ -372,9 +372,9 @@ def test_bounds_check_refuses_and_writes_nothing(tmp_path):
     # inside: fine
     write_gcode([[(10, 10), (200, 10)]], out, paper_height=210, paper_width=297)
     out.unlink()
-    # machine is 320 wide: an A3-wide stroke at x=400 is refused
+    # machine is 515 long in X: a stroke to x=600 is refused
     with pytest.raises(OutOfBounds, match="machine area"):
-        write_gcode([[(10, 10), (400, 10)]], out, paper_height=297, paper_width=420)
+        write_gcode([[(10, 10), (600, 10)]], out, paper_height=297, paper_width=700)
     assert not out.exists()
     # offset pushes it negative
     with pytest.raises(OutOfBounds):
@@ -384,7 +384,7 @@ def test_bounds_check_refuses_and_writes_nothing(tmp_path):
         write_gcode([[(10, 10), (300, 10)]], out, paper_height=210, paper_width=297)
     # footer moves are checked too
     with pytest.raises(OutOfBounds):
-        write_gcode([[(10, 10), (20, 10)]], out, PlotterProfile(footer=["G0 X500 Y0"]), paper_height=210)
+        write_gcode([[(10, 10), (20, 10)]], out, PlotterProfile(footer=["G0 X600 Y0"]), paper_height=210)
     # check can be switched off (paper check still applies only when paper_width is given)
     write_gcode([[(10, 10), (400, 10)]], out, PlotterProfile(check_bounds=False), paper_height=297)
 

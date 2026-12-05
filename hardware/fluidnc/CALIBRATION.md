@@ -102,7 +102,7 @@ home end (X0): the first 25 mm is the park strip, where the pen waits.
 2. Same for Y toward the right rail (carriage 5 mm before the right hex plate). Note Y.
 3. In the config: `max_travel_mm` = those values, `soft_limits: true` for X and Y. Upload, restart, `$H`.
 4. In the plotter profile (UI: Machine X / Y travel, or `plotter/gcode.py`): `machine_x_mm` / `machine_y_mm` = the same
-   values (the generator checks drawings fit). Until then the placeholder 320 is too small for A4 landscape.
+   values (the generator checks drawings fit). (Measured: 515 x 330.)
 5. Optional, once all is proven: `hard_limits: true` on X and Y (any switch hit during a job = alarm stop).
 
 ## 9. Pen (Z)
@@ -125,23 +125,32 @@ Slow first: `draw_feed` 1000-1500 mm/min, acceleration as configured (1500). Rai
 ---
 Bring-up log, 2026-12-05 (steps 1-6 done):
 - Z: new cable reversed one coil -> `direction_pin: i2so.4:low`. Z switch GND crimp was loose (homing ran
-  past it). Home Z only from pen-down (hook on the pin); `after_homing` move removed (it also ran after
-  `$HX`/`$HY` and pushed an unhomed crank past the switch).
+  past it). The crank has no stop, so after power-off it can sit past the switch: Z seek raised to one
+  full turn (`seek_scaler: 4.0`, 64 mm) so `$H` works from any angle. `after_homing` move removed (it
+  also ran after `$HX`/`$HY` and pushed an unhomed crank past the switch).
 - X/Y: X jog ran toward the switch, Y was right -> motors swapped + both directions inverted (X now
   i2so.5/6:low, Y i2so.1/2).
 - X switch: a washer shorted the switch board (board browned out while released). Flag moved ~4 mm
   toward the switch; trips ~4 mm before the idler. Y trips ~1 mm before the hex plate.
 - `$H` (Z, Y, X) works. Pencil clamped at Z1, ~1-2 mm clear at Z5.
-- Open: dot test (Z0 at X50 Y50, X150 Y100, X220 Y160) left only one visible dot -> check pen pressure /
-  paper flatness, then step 7 (scale drawing).
+- Pen: dots were too faint to see with a pencil; 10 mm lines at three places all drew fine.
+- Scale (step 7): at 80 steps/mm the 200 x 150 rectangle measured 200.7 x 150.5, diagonals 251 / 251
+  (square). 79.72 for X and Y -> redraw measured 200 x 150, diagonals 250 / 250.
+- Travel (step 8): X 515, Y 330, soft limits on; plotter profile machine_x_mm / machine_y_mm = 515 / 330.
+- Speed (`make_speed_test.py`: reference cross, 40 hard pen-up moves, cross again + zigzag at speed):
+  no lost steps and clean zigzags at 5000/3000, 10000/3000, 10000/5000 and 15000/5000 (feed / accel);
+  belts vibrate at 15000. Set max rate 12000, accel 4000; plotter profile draw_feed 3000 (ink pens: raise
+  only while lines stay solid). Redo after tensioning the belts (levels 7-8 = 15000 / 20000).
 
 Record the final numbers here:
 
 | | value |
 |---|---|
-| X steps_per_mm | 80 |
-| Y steps_per_mm | 80 |
-| X max_travel_mm | |
-| Y max_travel_mm | |
+| X steps_per_mm | 79.72 |
+| Y steps_per_mm | 79.72 |
+| X max_travel_mm | 515 (~7 mm short of the motor end, checked at Y10 and Y330) |
+| Y max_travel_mm | 330 (~7 mm short of the right hex plate) |
+| X / Y max rate / accel | 12000 mm/min / 4000 mm/s2 |
+| draw_feed (profile) | 3000 mm/min |
 | X / Y Vref | 1.15 V (~0.82 A) |
 | Z Vref | 0.64 V (~0.45 A) |

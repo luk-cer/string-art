@@ -34,7 +34,7 @@ class PlotterProfile:
     hop_up: str = ""
     hop_max_mm: float = 10.0
     dwell_s: float = 0.05           # G4 pause after each pen move (0 = none)
-    draw_feed: float = 1500.0       # mm/min for G1 drawing moves
+    draw_feed: float = 3000.0       # mm/min for G1 drawing moves (ink pens: raise only if lines stay solid)
     travel_feed: float | None = None  # mm/min for G0 travel (None = machine rapid)
     decimals: int = 3               # coordinate precision (0.001 mm is plenty)
     header: list[str] = field(default_factory=lambda: ["G21", "G90"])
@@ -61,8 +61,8 @@ class PlotterProfile:
     # Machine, for the time estimate only (defaults = hardware/fluidnc/config_dlc32_extruh.yaml).
     # The estimate replays the firmware planner: trapezoid speed profiles, junction deviation,
     # limited look-ahead, full stop at every pen move and dwell.
-    accel_mm_s2: float = 1500.0
-    rapid_feed: float = 10000.0           # max_rate_mm_per_min of X/Y (G0 speed)
+    accel_mm_s2: float = 4000.0
+    rapid_feed: float = 12000.0           # max_rate_mm_per_min of X/Y (G0 speed)
     z_accel_mm_s2: float = 300.0
     z_rapid_feed: float = 3000.0
     junction_deviation_mm: float = 0.01   # FluidNC default
@@ -71,8 +71,8 @@ class PlotterProfile:
     # i.e. after flip and offsets). Defaults = max_travel_mm in the FluidNC config. Assumes the work
     # origin is the homed corner (0, 0); 0 = no machine check.
     check_bounds: bool = True
-    machine_x_mm: float = 320.0
-    machine_y_mm: float = 380.0
+    machine_x_mm: float = 515.0
+    machine_y_mm: float = 330.0
     # fallback when the pen commands have no Z word (e.g. M3/M5 servo): seconds per pen move
     pen_move_s: float = 0.15
     # Ink limit: at the final size and true pen width, cut line pieces where the paper would get
