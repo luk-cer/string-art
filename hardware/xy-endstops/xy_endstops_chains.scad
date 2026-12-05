@@ -13,11 +13,11 @@
                       Y chain moving end + the finger bar; prints on its back face. The Y pusher (M3x16 +
                       lock nut) screws straight into the bar's end; adjust so it clicks ~1-2 mm before the stop
       x_flag        - on the home-end idler block top (2 of its screws, M3 +5 mm longer): X striker, slots 8..36 mm
-      x_anchor      - X chain fixed end at the motor end, standing against the home rail's OUTER SIDE under the
-                      motor mount (beyond the gantry's travel): M5 + drop-in T-nut in the rail's side slot
-      x_spacer      - between the rail side and x_anchor, clears the stand's foot:
-                      spacer_t = foot overhang past the rail side + 1 (default 16), M5 = spacer_t + 9 (M5x25)
-    Chains: X ~1 m (71 cm + ~35 cm), Y ~45 cm. End pieces: 2x M3 at 8 mm, fixed (straight) ends at the
+      x_anchor      - X chain fixed end at the motor end, outside the home rail (beyond the gantry's travel):
+                      anc_mount = 2020_end: x_spacer + ear on the end of the 2020 cross rail between the motors,
+                      M5x30 into its tapped end bore (default); side_slot: M5x25 + drop-in T-nut in the 2040's side slot
+      x_spacer      - between the rail and x_anchor (spacer_t, default 16)
+    Chains: X ~1 m (needs >= ~70 cm + slack), Y ~45 cm. End pieces: 2x M3 at 8 mm, fixed (straight) ends at the
     fixed points, bending ends at the moving ends.
 
     Coordinates. The modules are drawn in ExtruH's own frame at its y = 20 ("LH") gantry end:
@@ -325,32 +325,44 @@ module x_flag() {
     }
 }
 
-// X chain fixed end at the motor end, against the home rail's OUTER SIDE face (v = 0), under the motor mount,
-// beyond the gantry's travel. local: u = 0 at the rail's motor-end face (rail toward +u), v as above, z floor.
-//   ear (u 2..26, z 0..55) stands spacer_t off the rail side; M5 + drop-in T-nut into the side slot (z 45)
-//   floor strip runs along the rail toward home; the chain pad at its end puts the chain at xchain_v
+// X chain fixed end at the motor end, on the home side's OUTER face (v = 0), beyond the gantry's travel.
+// local: u = 0 at the 2040's motor-end face (rail toward +u), v as above, z floor.
+//   "I" shape: the ear (z 0..55) hangs straight down from one M5 at z 45; the chain pad sits right at its foot,
+//   reaching out to the chain line (xchain_v), with a fillet along the joint (the chain is long enough).
+//   anc_mount = "2020_end":  spacer + ear on the end of the 2020 cross rail between the motors (its end is flush
+//                            with the 2040's outer face, 3 mm before the 2040 end); M5x30 through both into the
+//                            2020's centre bore (tap M5). (The build these parts were made on.)
+//   anc_mount = "side_slot": stock ExtruH (no cross rail): M5 + drop-in T-nut into the 2040's side slot,
+//                            spacer_t off the rail side to clear the stand's foot.
 // Prints standing as modelled (everything starts on the floor), no supports.
-spacer_t = 16;                          // foot overhang past the rail side + 1 (ExtruH foot: 15)
-anc_ear = [2, 26];                      // ear along u
-anc_reach = 105;                        // strip length from the rail end: the chain's fixed end sits here
-anc_pad = [anc_reach - 28, anc_reach];  // chain pad along u
-anc_v1 = -spacer_t - 5;                 // the ear's / strip's outer face (5 thick)
+anc_mount = "2020_end";                 // [2020_end, side_slot]
+cross_u = -3 - 10;                      // 2020 cross rail centre (its end bore)
+spacer_t = 16;                          // spacer between the rail end / side and the ear (clears the stand's foot)
+anc_ear = anc_mount == "2020_end" ? [cross_u - 12, cross_u + 12] : [2, 26];   // ear along u
+anc_pad = anc_mount == "2020_end" ? [anc_ear[0] - 4, anc_ear[0] + 25] : [anc_ear[0], anc_ear[0] + 29];   // chain pad along u
+anc_reach = anc_pad[1];                 // where the chain's fixed end ends (from the rail end)
+anc_t = 5;                              // ear thickness
+anc_v1 = -spacer_t - anc_t;             // the ear's outer face
 module x_anchor() {
     pad_t = 7;
     vo = xchain_v - ch_w / 2 - 4;       // pad's outer edge
+    fil = 9;                            // fillet ear -> pad (stops short of the chain end piece)
     difference() {
         union() {
-            // one outline per height: pad + strip + ear (0..pad_t), strip + ear (..12), ear (..55)
-            zext(0, pad_t) rnd(2.4, 0.01) union() { rsq(anc_ear[0], anc_v1, anc_reach, -spacer_t); rsq(anc_pad[0], vo, anc_pad[1], -spacer_t); }
-            zext(pad_t - 0.01, 12) rnd(2.4, 0.01) rsq(anc_ear[0], anc_v1, anc_reach, -spacer_t);
-            zext(12 - 0.01, 55) rnd(2.4, 0.01) rsq(anc_ear[0], anc_v1, anc_ear[1], -spacer_t);
+            zext(0, pad_t) rnd(2.4, 0.01) union() { rsq(anc_ear[0], anc_v1, anc_ear[1], -spacer_t); rsq(anc_pad[0], vo, anc_pad[1], -spacer_t); }
+            zext(pad_t - 0.01, 55) rnd(2.4, 0.01) rsq(anc_ear[0], anc_v1, anc_ear[1], -spacer_t);
+            // fillet along the joint: v anc_v1 .. anc_v1 - (xchain clearance), z pad_t .. pad_t + fil
+            fv = min(fil, anc_v1 - (xchain_v + ch_w / 2) - 0.5);
+            translate([anc_ear[0] + 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(anc_ear[1] - anc_ear[0] - 2)
+                polygon([[anc_v1 + 0.01, pad_t - 0.01], [anc_v1 - fv, pad_t - 0.01], [anc_v1 + 0.01, pad_t + fil]]);
         }
-        translate([(anc_ear[0] + anc_ear[1]) / 2, anc_v1 - 1, 45]) rotate([-90, 0, 0]) cylinder(d = 5.5, h = 7);   // M5
+        translate([(anc_ear[0] + anc_ear[1]) / 2, anc_v1 - 1, 45]) rotate([-90, 0, 0]) cylinder(d = 5.5, h = anc_t + 2);   // M5
         // chain fixed end: straight end piece along u, chain leaves toward home (+u)
         for (i = [0, 1]) pilot(anc_pad[0] + 0.5 + ch_hole_end + i * ch_hole_sp, xchain_v, pad_t - 6, 2.5, 7);
     }
 }
-// Spacer between the rail's outer side and the anchor's ear (0 = none). M5 = spacer_t + 5 + ~4 into the T-nut.
+// Spacer between the rail (2020 end face, or the 2040 side) and the anchor's ear.
+// M5: 2020_end spacer_t + anc_t + ~9 into the tapped end bore (M5x30); side_slot spacer_t + anc_t + ~4 into the T-nut (M5x25).
 module x_spacer() {                // placed: v -spacer_t..0, on the rail side at rail height
     if (spacer_t > 0) difference() {
         rotate([90, 0, 0]) linear_extrude(spacer_t) rnd(3, 0.01) rsq(anc_ear[0], 35, anc_ear[1], 55);
@@ -426,15 +438,19 @@ module print_layout() {          // plate 1: tray segments (or rail cradles) + j
 }
 module print_layout2() {         // plate 2: carriage arm, X anchor, X flag, spacer
     translate([-74.9, 151, 0]) carriage_arm_print();
-    translate([3, 52.5 + 5, 0]) x_anchor();                                       // standing, 103 x 31.5
+    translate([3, 52.5 + 5, 0]) x_anchor();                                       // standing, 29 x 31.5
     translate([115, 13, 0]) x_flag();
     translate([170, 120, 0]) translate([0, -35, 0]) rotate([-90, 0, 0]) x_spacer();   // flat face down
     %translate([0, 0, -1]) cube([220, 220, 1]);
 }
 
 // The home end is ExtruH's mirrored gantry end: every exported part, plate and render is mirrored in v.
-module hand() mirror([0, 1, 0]) children();
-module plate_hand() translate([0, 220, 0]) mirror([0, 1, 0]) children();     // stays on the 220 x 220 bed
+// mirrored = true: the build these parts were made and tested on (home corner far LEFT seen from the motor end,
+// carriage back plate toward the motors). false = the other hand (home corner far RIGHT): UNTESTED - the switch
+// boards are drawn for the mirrored build and cannot be mirrored, so their mounts on junction A need checking.
+mirrored = true;
+module hand() if (mirrored) mirror([0, 1, 0]) children(); else children();
+module plate_hand() if (mirrored) translate([0, 220, 0]) mirror([0, 1, 0]) children(); else children();     // stays on the 220 x 220 bed
 
 if (part == "assembly") hand() { assembly(); translate([-300, 0, 0]) x_anchor_set(); }
 else if (part == "junction_a") hand() translate([0, 0, -base_z0]) junction_a();

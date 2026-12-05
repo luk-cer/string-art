@@ -7,15 +7,23 @@ module extruh_context(dx = 0, dy = 0, belts_on = true) {
     // 2040 rails
     color("DimGray") translate([motorEndSpc, 40, 45]) rotate([-90, 0, 0]) rotate([0, 90, 0]) vSlot40(len2040);
     color("DimGray") translate([motorEndSpc, len2020 + 40 - 40, 45]) rotate([-90, 0, 0]) rotate([0, 90, 0]) vSlot40(len2040);
+    // our 2020 cross rail between the motors (not in stock ExtruH): 500 mm, ends flush with the 2040s' outer
+    // faces, same height, 3 mm in front of their motor ends; the motor mounts sit half on it, half on the 2040s
+    color("DimGray") translate([motorEndSpc - 3 - 10, 20, 45]) rotate([-90, 0, 0]) vSlot20(len2020);
     // steppers + mount, end pulleys + idler mounts
-    translate([-1.05, -1.05, 8]) stepper();
-    translate([-1.05, len2020 - 1.05, 8]) stepper();
-    translate([20, 20, 52 + 3]) stepperMount2();
+    // motors + mounts moved out past the cross rail (as built: motor centre ~36 mm beyond the 2020's centre)
+    motor_dx = -19;
+    translate([motor_dx, 0, 0]) {
+        translate([-1.05, -1.05, 8]) stepper();
+        translate([-1.05, len2020 - 1.05, 8]) stepper();
+        for (m = [0, 1]) translate([0, m * 540, 0]) mirror([0, m, 0]) translate([20, 20, 52 + 3]) stepperMount2();
+    }
     translate([len2040 + motorEndSpc - 20, 20, 65]) printPulley(12, 6.5, 18, 1.5, 0.1);
     translate([len2040 + motorEndSpc - 20, 20 + len2020, 65]) printPulley(12, 6.5, 12 + 4, 1.5, 0.1);
     translate([len2040, 20, 52 + 3]) { pulleyMount(); pulleyMountSupport(); }
     translate([0, 540, 0]) mirror([0, 1, 0]) translate([len2040, 20, 52 + 3]) { pulleyMount(); pulleyMountSupport(); }
-    translate([motorEndSpc, 20, 0]) railFoot(35);
+    // feet at both motor corners, under the 2020's end and the 2040's start (as built; flange 15 mm past the outer face)
+    for (m = [0, 1]) translate([0, m * 540, 0]) mirror([0, m, 0]) translate([motorEndSpc - 3 - 20, 20, 0]) railFoot(35);
     if (belts_on && dx == 0 && dy == 0) belts();
     translate([dx, 0, 0]) {
         // gantry 2020 + rail brackets + rollers + mid pulleys

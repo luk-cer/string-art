@@ -23,7 +23,7 @@ module ex_carriage(vc) {
     translate([-10, vc - 60, 60]) cube([20, 120, 20]);
 }
 module ex_idler() translate([550, 0, 55]) { pulleyMount(); pulleyMountSupport(); }
-module ex_rail_end() translate([-100, 0, 35]) cube([160, 40, 20]);
+module ex_rail_end() { translate([-100, 0, 35]) cube([160, 40, 20]); translate([-100 - 3 - 20, 0, 35]) cube([20, 160, 20]); }   // 2040 end + the 2020 cross rail
 
 module arrow(p, dir, len = 30) {      // red arrow ending at p, pointing along dir (unit-ish vector)
     color("Red") translate(p) {
@@ -110,12 +110,12 @@ module scene(s) {
     if (s == 10) {                    // spacer + X anchor on the rail's outer side (motor end) + X chain fixed end
         %ex_rail_end();
         uc = -100 + (anc_ear[0] + anc_ear[1]) / 2;
-        color("DimGray") translate([uc - 5, -3, 42]) cube([10, 3, 6]);                     // drop-in T-nut in the side slot
+        if (anc_mount == "side_slot") color("DimGray") translate([uc - 5, -3, 42]) cube([10, 3, 6]);   // drop-in T-nut in the side slot
         color("Wheat") translate([-100, -ex / 2, 0]) x_spacer();
         color("Tan") translate([-100, -ex, 0]) x_anchor();
-        screw(25, [uc, anc_v1 - ex - 12, 45], [0, 1, 0], 5, 8.5, 5);
-        color("OrangeRed") translate([-100 + anc_pad[0] + 0.5, xchain_v - ch_w / 2, 7 + ex]) cube([28.6, ch_w, 6]);
-        for (k = [0, 1]) screw(8, [-100 + anc_pad[0] + 0.5 + ch_hole_end + k * ch_hole_sp, xchain_v, 7 + ex + 20]);
+        screw(anc_mount == "side_slot" ? 25 : 30, [uc, anc_v1 - ex - 12, 45], [0, 1, 0], 5, 8.5, 5);
+        color("OrangeRed") translate([-100 + anc_pad[0] + 0.5, xchain_v - ex - ch_w / 2, 7 + ex]) cube([28.6, ch_w, 6]);
+        for (k = [0, 1]) screw(8, [-100 + anc_pad[0] + 0.5 + ch_hole_end + k * ch_hole_sp, xchain_v - ex, 7 + ex + 20]);
         arrow([uc, anc_v1 - ex + 2, 70], [0, 1, 0], 25);
     }
     if (s == 11) {                    // X chain moving end under junction C

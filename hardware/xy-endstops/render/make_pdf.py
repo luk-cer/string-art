@@ -35,8 +35,8 @@ STEPS = [
      "Straight end piece on the tray floor, bending end piece under the arm."),
     (9, "X flag on the idler block", [("x_flag", 1)], [("M3x25", 3, 25, 2)],
      "Replace the 2 idler-top screws nearest the gantry. Leave loose until step 12."),
-    (10, "Spacer + X anchor + X chain fixed end", [("x_spacer", 1), ("x_anchor", 1), ("chain_end", 1)], [("M5x25", 5, 25, 1), ("M3x8", 3, 8, 2)],
-     "Motor end, on the home rail's OUTER side, under the motor mount: drop-in M5 T-nut into the side slot,\nspacer between rail and anchor (spacer_t = foot overhang + 1 mm), M5x25. Chain end piece along the rail, chain toward the idler."),
+    (10, "Spacer + X anchor + X chain fixed end", [("x_spacer", 1), ("x_anchor", 1), ("chain_end", 1)], [("M5x30", 5, 30, 1), ("M3x8", 3, 8, 2)],
+     "Motor end, home side: tap the end bore of the 2020 cross rail M5. Spacer on its end, anchor on the spacer, pad on the floor\npointing away from the rail, M5x30 through both. Chain end piece on the pad, chain toward the idler. (No cross rail: see DESCRIPTION.)"),
     (11, "X chain moving end (~1 m chain)", [("chain_end", 1)], [("M3x8", 3, 8, 2)],
      "Bending end piece under the X arm (junction C). The chain runs straight beside the rail to the anchor."),
 ]
@@ -107,9 +107,37 @@ with PdfPages(OUT) as pdf:
     fig = page(); t = mm_axes(fig, 0, 0, W, H)
     t.text(10, H - 12, "X/Y endstops + cable chains", fontsize=26, weight="bold", va="top", color="#203060")
     t.text(10, H - 26, "for the ExtruH pen plotter  -  MKS DLC32 / FluidNC  -  tray version", fontsize=12, va="top")
-    ax = fig.add_axes([0.02, 0.04, 0.96, 0.78]); ax.imshow(mpimg.imread(f"{R}/01_overview_tray.png")); ax.axis("off")
+    ax = fig.add_axes([0.02, 0.06, 0.96, 0.66]); ax.imshow(mpimg.imread(f"{R}/01_overview_tray.png")); ax.axis("off")
+    t.add_patch(FancyBboxPatch((10, H - 52), 150, 17, boxstyle="round,pad=0,rounding_size=3", fc="#fff3d6", ec="#d08a00", lw=1.2))
+    t.text(14, H - 38.5, "Check which way round your machine is first (page 2).", fontsize=10, weight="bold", va="top", color="#8a5a00")
+    t.text(14, H - 44.5, "Made for: home corner far LEFT, seen from the motor end. Far RIGHT = mirror the parts.", fontsize=8.5, va="top", color="#8a5a00")
     t.text(W - 8, 6, "Print this PDF at 100 % (screws are drawn 1:1).   Remix of ExtruH by pittance, CC BY-SA 4.0",
            fontsize=8, ha="right", color="0.4")
+    save(pdf, fig)
+
+
+    # orientation page
+    fig = page(); t = mm_axes(fig, 0, 0, W, H)
+    t.text(10, H - 10, "Which way round is your machine?", fontsize=22, weight="bold", va="top", color="#203060")
+    lines = [("These parts were made and tested on an ExtruH whose gantry / pen carriage is turned round", False),
+             ("compared with the ExtruH drawings. Stand at the motor end (where the DLC32 board sits) and look along the machine:", False),
+             ("", False),
+             ("Home corner (X0 Y0) far LEFT, at the idler end; pen carriage back plate facing the motors", True),
+             ("    ->  print the parts as supplied. This is the build shown in this PDF.", False),
+             ("", False),
+             ("Home corner far RIGHT (the other hand)", True),
+             ("    ->  you need the mirror image of every printed part:", False),
+             ("         set  mirrored = false  in xy_endstops_chains.scad and re-export,", False),
+             ("         or mirror each part left-to-right in the slicer (same screws, T-nuts and chains).", False),
+             ("    ->  every picture in this PDF is then mirrored left-to-right too.", False),
+             ("    !!  Untested: the endstop boards are real parts and cannot be mirrored. On the mirrored junction A each board's", False),
+             ("         lever points the other way along the board. Before printing, check that the X lever still lands on the", False),
+             ("         X flag and that the Y pusher still meets the Y lever, and adapt the switch mounts if they don't.", False)]
+    for i, (l, b) in enumerate(lines):
+        t.text(14, H - 30 - i * 7, l, fontsize=10 if b else 9.5, weight="bold" if b else "normal", va="top",
+               color="#203060" if b else "0.15")
+    ax = fig.add_axes([0.55, 0.04, 0.42, 0.36]); ax.imshow(mpimg.imread(f"{R}/01_overview_tray.png")); ax.axis("off")
+    t.text(W - 8, 4, "the build these parts fit (home corner far left from the motor end)", fontsize=7, ha="right", color="0.5")
     save(pdf, fig)
 
     # inventory
@@ -124,9 +152,9 @@ with PdfPages(OUT) as pdf:
     sax = mm_axes(fig, 200, 20, 95, 170)
     sax.text(0, 166, "Screws (1:1)", fontsize=11, weight="bold", va="top")
     for j, (lab, d, L, k) in enumerate([("M3x8", 3, 8, 8), ("M3x10", 3, 10, 14), ("M3x16 + nut", 3, 16, 1),
-                                         ("M3x20", 3, 20, 4), ("M3x25", 3, 25, 2), ("M5x25 + T-nut", 5, 25, 1)]):
+                                         ("M3x20", 3, 20, 4), ("M3x25", 3, 25, 2), ("M5x30", 5, 30, 1)]):
         screw(sax, 2, 150 - j * 19, d, L, lab, k)
-    t.text(10, 22, "Also: ~1 m + ~45 cm printed cable chain (17 mm wide), epoxy, 2.5 mm hex key.",
+    t.text(10, 22, "Also: ~1 m (at least ~75 cm) + ~45 cm printed cable chain (17 mm wide), epoxy, 2.5 mm hex key.",
            fontsize=9, va="top")
     save(pdf, fig)
 
@@ -143,7 +171,7 @@ with PdfPages(OUT) as pdf:
              "Wire X -> DLC32 X limit (gpio.36), Y -> Y limit (gpio.35); cables through the chains.",
              "Run the whole X and Y travel by hand. Then take the tray off, drill the pin holes 4.1 mm,",
              "roughen the pins and epoxy pins + joint faces on a flat surface.",
-             "FluidNC: home Z first (cycle 1), then X+Y (cycle 2), seek 1500 / feed 300 mm/min (see DESCRIPTION)."]
+             "FluidNC: home Z first (cycle 1), then Y (cycle 2), then X (cycle 3), seek 1500 / feed 150 mm/min (see DESCRIPTION)."]
     for i, l in enumerate(lines):
         t.text(36, H - 24 - i * 6.5, l, fontsize=9.5, va="top")
     ax = fig.add_axes([0.25, 0.03, 0.72, 0.5]); ax.imshow(mpimg.imread(f"{R}/04_x_home_flag.png")); ax.axis("off")

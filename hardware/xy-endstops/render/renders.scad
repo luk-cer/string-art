@@ -44,6 +44,7 @@ module our_parts(dx, vc) {
     xb = (L_x - PI * Rx + xf + xm) / 2;
     color("OrangeRed") translate([0, 20 + xchain_v - ch_w / 2, 0]) {
         translate([xf, 0, zlo]) cube([xb - xf, ch_w, ch_h]);
+        translate([xf - 28.6, 0, zlo]) cube([28.6, ch_w, 5]);                         // fixed end piece on the anchor's pad
         translate([xm, 0, zup]) cube([xb - xm, ch_w, ch_h]);
         translate([xb, ch_w, zlo + ch_h / 2 + Rx]) chain_bend(Rx, true);
     }
