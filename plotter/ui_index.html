@@ -439,6 +439,7 @@ const STYLE_PARAMS = {
     {k:"outline_smooth_mm", label:"Outline smoothing", unit:"mm", min:0.5, max:6, step:0.25, v:2.5},
     {k:"outline_min_len_mm", label:"Outline min length", unit:"mm", min:0, max:60, step:1, v:15},
     {k:"shape", label:"Shape", type:"select", opts:["circle","rect"], v:"circle"},
+    {k:"frame", label:"Draw circle outline", type:"check", v:false, when:P => P.shape === "circle"},
     {k:"importance", label:"Detail in important areas (faces + painted)", min:0, max:6, step:0.5, v:1.5, redraw:true},
     {k:"face_detect", label:"Find faces automatically", type:"check", v:true, redraw:true, when:P => P.importance > 0},
     {k:"seed", label:"Random seed", min:1, max:99, step:1, v:1},

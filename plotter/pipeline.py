@@ -87,6 +87,8 @@ def build_hatch(image_path, cfg: hz.HatchConfig, progress=None):
         if ordered:
             pos = ordered[-1][-1]
         polylines += ordered
+    if cfg.frame and cfg.shape == "circle":
+        polylines.append(sa.circle_polyline(cfg))
     return Result(polylines, pw, ph, cfg.pen_mm,
                   info={"strokes": len(polylines), "layers": [len(l) for l in layers],
                         "crop_box": list(map(int, box))},

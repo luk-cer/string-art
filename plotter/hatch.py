@@ -35,6 +35,7 @@ class HatchConfig:
     padding_mm: float = 10.0
     diameter_mm: float | None = None
     shape: str = "circle"            # circle | rect (full square)
+    frame: bool = False              # circle: also draw the circle outline (drawn last)
     pen_mm: float = 0.3
     # image prep (fields used by stringart.prepare_target)
     crop: tuple | None = None
