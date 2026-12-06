@@ -30,8 +30,9 @@ class PlotterProfile:
     pen_down: str = "G0 Z0"         # command that lowers the pen
     # Short hop: for pen-up travel shorter than hop_max_mm, lift with hop_up instead of pen_up
     # (a lower Z, so the lift is quicker). Dash gaps and scribble restarts are mostly short.
-    # Empty = always the full pen_up. The pen must still clear the paper at the hop height.
-    hop_up: str = ""
+    # Empty = always the full pen_up. The pen must still clear the paper at the hop height
+    # (measured: pen clamped at Z1 with the hook on the pin, Z2 clears a whole A4 sheet on the floor).
+    hop_up: str = "G0 Z2"
     hop_max_mm: float = 10.0
     dwell_s: float = 0.05           # G4 pause after each pen move (0 = none)
     draw_feed: float = 3000.0       # mm/min for G1 drawing moves (ink pens: raise only if lines stay solid)

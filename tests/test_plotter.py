@@ -400,7 +400,7 @@ def test_short_hop_for_short_travel(tmp_path):
     assert lines.count("G0 Z2") == 1            # 2 mm gap: hop
     assert lines.count("G0 Z5") == 3            # start, 70 mm travel, end
     assert st["pen_lifts"] == 4
-    full = write_gcode(pls, out, PlotterProfile(dwell_s=0), paper_height=210)
+    full = write_gcode(pls, out, PlotterProfile(hop_up="", dwell_s=0), paper_height=210)
     assert st["pen_lift_minutes"] < full["pen_lift_minutes"]
 
 

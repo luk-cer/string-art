@@ -159,6 +159,15 @@ Bring-up log, 2026-12-05 (steps 1-6 done):
   belts vibrate at 15000. Set max rate 12000, accel 4000; plotter profile draw_feed 3000 (ink pens: raise
   only while lines stay solid). Redo after tensioning the belts (levels 7-8 = 15000 / 20000).
 
+- 2026-12-06: motors went limp after every move (X/Y gantry free, Z crank turned back by the springs, so
+  Z lost its position and pen heights made no sense). Not idle_ms (255 / 0 / 10000000 all the same, and
+  v4.1.1's `idle_disable: false` didn't help either): the shared EN line `i2so.0` ended up "disabled" after
+  each move. Fix: `shared_stepper_disable_pin: NO_PIN` (drivers always enabled; `$MD` no longer frees
+  them, power off to move by hand). Firmware updated to FluidNC v4.1.1 (flash backup of v4.0.0 kept
+  outside the repo). The first Z pancake died (clicked, no torque); the spare is fitted.
+- Board panics during homing happened without USB and not with USB plugged in: suspect the 24 V supply /
+  its connector; recheck if it recurs.
+
 Record the final numbers here:
 
 | | value |

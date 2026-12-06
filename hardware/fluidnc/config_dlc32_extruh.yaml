@@ -19,8 +19,9 @@ kinematics:
 
 stepping:
   engine: I2S_STATIC
-  # keep motors energised: if Z is released the spring drops the pen
-  idle_ms: 255
+  # keep motors energised: if Z is released the springs turn the crank (Z loses its position).
+  # FluidNC v4: 255 is NOT "always on" any more (it means 255 ms); the max is 10000000 ms (2.8 h)
+  idle_ms: 10000000
   pulse_us: 4
   dir_delay_us: 1
   disable_delay_us: 0
@@ -40,7 +41,10 @@ sdcard:
   card_detect_pin: NO_PIN
 
 axes:
-  shared_stepper_disable_pin: i2so.0
+  # i2so.0 = the drivers' shared EN line. FluidNC left it at "disabled" after every move (motors limp at rest,
+  # the springs turned the Z crank), whatever idle_ms / idle_disable said. NO_PIN: never driven, so it stays
+  # low = drivers always enabled. ($MD can't free the motors any more: power off to move by hand.)
+  shared_stepper_disable_pin: NO_PIN
   # switches: fast seek, back off, slow second touch
   homing_runs: 2
 
@@ -55,6 +59,7 @@ axes:
     # measured 2026-12-05: gantry ~7 mm short of the motor end at X515 (any Y)
     max_travel_mm: 515
     soft_limits: true
+    idle_disable: false   # FluidNC >= 4.0.3: keep this axis energised when idle (springs would turn the Z crank)
     homing:
       cycle: 3
       positive_direction: false
@@ -84,6 +89,7 @@ axes:
     # measured 2026-12-05: carriage ~7 mm short of the right hex plate at Y330
     max_travel_mm: 330
     soft_limits: true
+    idle_disable: false   # FluidNC >= 4.0.3: keep this axis energised when idle (springs would turn the Z crank)
     homing:
       cycle: 2
       positive_direction: false
@@ -120,6 +126,7 @@ axes:
     # soft range Z-6.2 .. Z9.8 after homing
     max_travel_mm: 16
     soft_limits: true
+    idle_disable: false   # FluidNC >= 4.0.3: keep this axis energised when idle (springs would turn the Z crank)
     homing:
       # pen up first, before X/Y
       cycle: 1

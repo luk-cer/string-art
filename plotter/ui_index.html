@@ -567,7 +567,7 @@ const STYLE_PARAMS = {
 const PROFILE = [
   {k:"pen_up", label:"Pen up", type:"text", v:"G0 Z5"},
   {k:"pen_down", label:"Pen down", type:"text", v:"G0 Z0"},
-  {k:"hop_up", label:"Short hop (empty = off)", type:"text", v:""},
+  {k:"hop_up", label:"Short hop (empty = off)", type:"text", v:"G0 Z2"},
   {k:"hop_max_mm", label:"Short hop for moves under", unit:"mm", min:0, max:50, step:1, v:10},
   {k:"dwell_s", label:"Dwell after pen move", unit:"s", min:0, max:1, step:0.01, v:0.05},
   {k:"draw_feed", label:"Draw feed", unit:"mm/min", min:100, max:10000, step:100, v:3000},
@@ -1116,14 +1116,15 @@ document.querySelectorAll("#viewSeg button").forEach(b => b.onclick = () => setV
 
 // ---------------------------------------------------------------- plotter panel
 // Speed presets: they only change the G-code (draw feed, pen lifts), so the current render is re-made
-// at once, no solving. "quick lifts" = full lift to pen_up, no dwell. A short hop (profile "Short hop") only
-// once the height where the pen clears the paper is measured: at Z3 the crank pin did not reach the hook.
+// at once, no solving. "quick lifts" = no dwell + short hop G0 Z2 for moves under hop_max_mm (measured
+// 2026-12-06: pen clamped at Z1 with the hook on the pin, tip leaves the paper at Z1; Z2 cleared a whole
+// A4 sheet on the floor in the Surface test).
 const SPEEDS = [
   {id:"proven", label:"3000, full lifts (proven)", v:{draw_feed:3000, dwell_s:0.05, hop_up:""}},
-  {id:"q3000", label:"3000, quick lifts", v:{draw_feed:3000, dwell_s:0, hop_up:""}},
-  {id:"q4000", label:"4000, quick lifts", v:{draw_feed:4000, dwell_s:0, hop_up:""}},
-  {id:"q5000", label:"5000, quick lifts", v:{draw_feed:5000, dwell_s:0, hop_up:""}},
-  {id:"q6000", label:"6000, quick lifts", v:{draw_feed:6000, dwell_s:0, hop_up:""}},
+  {id:"q3000", label:"3000, quick lifts", v:{draw_feed:3000, dwell_s:0, hop_up:"G0 Z2"}},
+  {id:"q4000", label:"4000, quick lifts", v:{draw_feed:4000, dwell_s:0, hop_up:"G0 Z2"}},
+  {id:"q5000", label:"5000, quick lifts", v:{draw_feed:5000, dwell_s:0, hop_up:"G0 Z2"}},
+  {id:"q6000", label:"6000, quick lifts", v:{draw_feed:6000, dwell_s:0, hop_up:"G0 Z2"}},
 ];
 function speedMatch(){
   const m = SPEEDS.find(sp => Object.entries(sp.v).every(([k, v]) => S.profile[k] === v));
