@@ -48,6 +48,11 @@ class ScribbleConfig:
     light_percentile: float = 1.0
     cleanup_radius: int = 4
     remove_noise: bool = False          # non-local-means denoise (slow on big images)
+    # tone & contrast, applied to the photo before anything else (contours and tone both see it);
+    # the defaults leave the photo untouched so the presets replay exactly
+    levels_clip: float = 0.0            # auto levels: stretch so this % of pixels clip to black and to white
+    gamma: float = 1.0                  # >1 darkens mid-tones (more tone in a light photo), <1 lightens
+    clahe: float = 0.0                  # local contrast (CLAHE clip limit, ~0.01-0.03); 0 = off
     # cross-hatching
     hatch: bool = True
     hatch_min_line_length: int = 3
@@ -464,6 +469,21 @@ def source_box(image_path, cfg):
     return x, y, w, h
 
 
+def adjust_tone(pix, cfg):
+    """Brightness 0..1 -> contrast-corrected brightness: local contrast (CLAHE), then auto levels
+    (percentile stretch), then gamma. With the defaults the image is returned unchanged."""
+    if cfg.clahe > 0:
+        from skimage.exposure import equalize_adapthist
+        pix = equalize_adapthist(np.clip(pix, 0, 1), kernel_size=max(8, min(pix.shape) // 8),
+                                 clip_limit=cfg.clahe)
+    if cfg.levels_clip > 0:
+        lo, hi = np.percentile(pix, [cfg.levels_clip, 100 - cfg.levels_clip])
+        pix = np.clip((pix - lo) / max(hi - lo, 1e-6), 0, 1)
+    if cfg.gamma != 1.0:
+        pix = np.clip(pix, 0, 1) ** cfg.gamma
+    return pix
+
+
 def load_gray(image_path, cfg):
     img = ImageOps.exif_transpose(Image.open(image_path))
     if cfg.crop:
@@ -504,6 +524,7 @@ class Scribble:
             sigma_est = estimate_sigma(self.pix)
             self.pix = denoise_nl_means(self.pix, h=1.15 * sigma_est, patch_size=7,
                                         patch_distance=11, fast_mode=False)
+        self.pix = adjust_tone(self.pix, c)
         self.ipix = 1 - self.pix
         if c.white_cut > 0:                       # app5/7 (via prob_mask aliasing ipix)
             ip = self.ipix

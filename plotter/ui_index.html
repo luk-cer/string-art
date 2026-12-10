@@ -279,6 +279,9 @@ const HELP = {
   "scribble:shape": "rect = whole image. circle = centred square crop, everything clipped to the inscribed circle.",
   "scribble:frame": "Circle shape: also draw the circle outline.",
   white_cut: "Areas lighter than this share of the tonal range stay blank paper (app presets use 0.2).",
+  levels_clip: "Stretch the photo's tones to full black..white first, so a light or washed-out photo uses the whole range: this % of pixels is allowed to clip at each end. 0.5-2 is typical; 0 = off. Contour lines and the tone layer both see the result.",
+  "scribble:gamma": "Mid-tone darkness after auto levels. >1 darkens mid-tones, so a light photo gets more hatching (1.5-2 for a pale photo); <1 lightens. 1 = off.",
+  "scribble:clahe": "Local contrast (CLAHE): brings out faint detail and edges in flat, light areas, so more contour lines and tone survive. 0.01-0.03 is typical; too much makes skin noisy. 0 = off.",
   remove_noise: "Non-local-means denoise before tracing. Cleaner lines on grainy photos; slow on big images.",
   main_lines: "Trace the contour lines that follow the image's iso-brightness lines. Off = tone layer only.",
   gradient_threshold: "Ignore gradients weaker than this. Higher = contour lines only on stronger edges.",
@@ -458,6 +461,11 @@ const STYLE_PARAMS = {
     {k:"frame", label:"Draw circle outline", type:"check", v:false, when:P => P.shape === "circle"},
     {k:"white_cut", label:"Keep light areas white", min:0, max:0.6, step:0.01, v:0},
     {k:"remove_noise", label:"Denoise first (slow)", type:"check", v:false},
+
+    {group:"Tone & contrast"},
+    {k:"levels_clip", label:"Auto levels (clip %)", unit:"%", min:0, max:5, step:0.1, v:0},
+    {k:"gamma", label:"Gamma (>1 darker mid-tones)", min:0.4, max:3, step:0.05, v:1.0},
+    {k:"clahe", label:"Local contrast", min:0, max:0.08, step:0.005, v:0},
 
     {group:"Contour lines"},
     {k:"main_lines", label:"Draw contour lines", type:"check", v:true},
@@ -725,7 +733,7 @@ function buildControls(){
 }
 // scribble presets come from the server (plotter/scribble.py PRESETS) so they never drift
 let _presets = null;
-const KEEP_ON_PRESET = ["preset","contour_keep","contour_major_px","contour_major_share","max_side","dpi","contour_spacing_mm","contour_min_gap","importance","face_detect","legacy_ink_cap","rotate","shape","frame","workers","seed","simplify_px","join_px",
+const KEEP_ON_PRESET = ["preset","levels_clip","gamma","clahe","contour_keep","contour_major_px","contour_major_share","max_side","dpi","contour_spacing_mm","contour_min_gap","importance","face_detect","legacy_ink_cap","rotate","shape","frame","workers","seed","simplify_px","join_px",
   "hatch_mode","main_lines","freehand_density","freehand_loop_min","freehand_loop_max","freehand_advance",
   "freehand_momentum","freehand_noise","freehand_tone_jitter","freehand_wobble","freehand_flow_pull","freehand_stroke_px","freehand_walls","freehand_major_px","hatch_view_px","hatch_ink_passes","hatch_spacing_min_px","hatch_spacing_max_px","hatch_fill_px","hatch_flow","hatch_flow_bias_angle","hatch_tone_model","hatch_max_turn_deg","main_momentum","smooth_main"];
 async function applyPreset(name){
