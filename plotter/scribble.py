@@ -462,8 +462,8 @@ def source_box(image_path, cfg):
 def load_gray(image_path, cfg):
     img = ImageOps.exif_transpose(Image.open(image_path))
     if cfg.crop:
-        x, y, w, h = cfg.crop
-        img = img.crop((x, y, x + w, y + h))
+        from .stringart import crop_white
+        img = crop_white(img.convert("RGB"), cfg.crop)      # outside the photo = white paper
     if getattr(cfg, "shape", "rect") == "circle" and img.width != img.height:
         sq = min(img.size)
         x0, y0 = (img.width - sq) // 2, (img.height - sq) // 2

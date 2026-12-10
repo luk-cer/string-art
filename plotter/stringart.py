@@ -91,13 +91,23 @@ def _auto_crop_box(gray):
     return (x0 + (w - s) // 2, y0 + max(0, (h - s) // 4), s, s)
 
 
+def crop_white(img, box):
+    """Crop img to box (x, y, w, h); any part of the box outside the image is white paper."""
+    x, y, w, h = (int(v) for v in box)
+    if x >= 0 and y >= 0 and x + w <= img.width and y + h <= img.height:
+        return img.crop((x, y, x + w, y + h))
+    white = (255,) * len(img.getbands()) if len(img.getbands()) > 1 else 255
+    out = Image.new(img.mode, (w, h), white)
+    out.paste(img, (-x, -y))
+    return out
+
+
 def prepare_target(image_path, cfg, size_px):
     img = ImageOps.exif_transpose(Image.open(image_path)).convert("L")
+    box = cfg.crop or _auto_crop_box(img)
+    img = crop_white(img, box).resize((size_px, size_px), Image.Resampling.LANCZOS)
     if getattr(cfg, "invert", False):       # white lines on dark: density follows brightness
         img = ImageOps.invert(img)
-    box = cfg.crop or _auto_crop_box(img)
-    x, y, w, h = box
-    img = img.crop((x, y, x + w, y + h)).resize((size_px, size_px), Image.Resampling.LANCZOS)
 
     g = np.asarray(img, dtype=float) / 255.0
     if cfg.clahe > 0:

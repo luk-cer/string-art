@@ -507,10 +507,10 @@ def flow_hatch(image_path, cfg, progress=print):
 def _prepare_rect(image_path, cfg, size):
     from PIL import Image, ImageOps
     img = ImageOps.exif_transpose(Image.open(image_path)).convert("L")
+    x, y, w, h = cfg.crop or sa._auto_crop_box(img)
+    img = sa.crop_white(img, (x, y, w, h)).resize((size, size), Image.Resampling.LANCZOS)
     if getattr(cfg, "invert", False):       # white lines on dark: density follows brightness
         img = ImageOps.invert(img)
-    x, y, w, h = cfg.crop or sa._auto_crop_box(img)
-    img = img.crop((x, y, x + w, y + h)).resize((size, size), Image.Resampling.LANCZOS)
     g = np.asarray(img, dtype=float) / 255.0
     lo, hi = np.percentile(g, [cfg.contrast_clip, 100 - cfg.contrast_clip])
     g = np.clip((g - lo) / max(hi - lo, 1e-6), 0, 1) ** cfg.gamma
