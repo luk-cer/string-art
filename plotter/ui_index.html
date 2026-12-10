@@ -312,6 +312,9 @@ const HELP = {
   hatch_max_turn_deg: "A hatch line stops after turning this much in total. Prevents spirals.",
   hatch_clean_min_len: "Drop hatch strokes shorter than this.",
   hatch_flow_smooth_px: "Smoothing of the direction field the tone layer follows. Bigger = calmer directions.",
+  hatch_flow: "Base direction the hatch angles are added to. gradient = across shapes, contour = along shapes (wraps around the face), fixed = straight classic hatching at the angle below.",
+  hatch_flow_bias_angle: "Direction used where the image is flat, and the base angle for fixed hatching (each layer adds its hatch angle to it).",
+  hatch_tone_model: "linear = spacing follows darkness directly. coverage = spacing chosen so the real ink of all crossing layers matches the photo: richer tones, more ink. Ink (and clean on a legacy base) always uses coverage.",
   hatch_fill_px: "Flat areas with no gradient borrow their direction from structure this far away, so strokes wrap around shapes. 0 = off.",
   hatch_view_px: "Blur at which ink and photo are compared (viewing distance). Bigger = judged from further away.",
   hatch_ink_passes: "1 = one pass, lighter. 2 = measure the density actually reached and correct it, matching the photo's tone better.",
@@ -504,6 +507,10 @@ const STYLE_PARAMS = {
     {k:"hatch_patch", label:"Look-ahead (0 = kernel size)", unit:"px", min:0, max:10, step:1, v:0},
 
     {group:"Clean / ink hatching", when:P => P.hatch && ["clean","ink"].includes(P.hatch_mode)},
+    {k:"hatch_flow", label:"Direction", type:"select", opts:["gradient","contour","fixed"], v:"gradient"},
+    {k:"hatch_flow_bias_angle", label:"Angle (fixed) / in flat areas", unit:"°", min:-90, max:90, step:5, v:30},
+    {k:"hatch_tone_model", label:"Tone model", type:"select", opts:["linear","coverage"], v:"linear",
+     when:P => P.hatch_mode === "clean" && P.hatch_base !== "legacy"},
     {k:"hatch_spacing_min_px", label:"Spacing (dark)", unit:"px", min:0.8, max:6, step:0.1, v:1.5},
     {k:"hatch_spacing_max_px", label:"Spacing (light)", unit:"px", min:1.5, max:12, step:0.5, v:4},
     {k:"hatch_threshold_shift", label:"Start layers earlier (-) / later (+)", min:-0.4, max:0.4, step:0.05, v:-0.1},
@@ -720,7 +727,7 @@ function buildControls(){
 let _presets = null;
 const KEEP_ON_PRESET = ["preset","contour_keep","contour_major_px","contour_major_share","max_side","dpi","contour_spacing_mm","contour_min_gap","importance","face_detect","legacy_ink_cap","rotate","shape","frame","workers","seed","simplify_px","join_px",
   "hatch_mode","main_lines","freehand_density","freehand_loop_min","freehand_loop_max","freehand_advance",
-  "freehand_momentum","freehand_noise","freehand_tone_jitter","freehand_wobble","freehand_flow_pull","freehand_stroke_px","freehand_walls","freehand_major_px","hatch_view_px","hatch_ink_passes","hatch_spacing_min_px","hatch_spacing_max_px","hatch_fill_px","hatch_max_turn_deg","main_momentum","smooth_main"];
+  "freehand_momentum","freehand_noise","freehand_tone_jitter","freehand_wobble","freehand_flow_pull","freehand_stroke_px","freehand_walls","freehand_major_px","hatch_view_px","hatch_ink_passes","hatch_spacing_min_px","hatch_spacing_max_px","hatch_fill_px","hatch_flow","hatch_flow_bias_angle","hatch_tone_model","hatch_max_turn_deg","main_momentum","smooth_main"];
 async function applyPreset(name){
   try{
     if(!_presets) _presets = await (await fetch("/api/presets/scribble")).json();

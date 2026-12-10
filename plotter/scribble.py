@@ -81,6 +81,11 @@ class ScribbleConfig:
     hatch_spacing_min_px: float = 1.5   # clean: hatch line spacing in the darkest areas
     hatch_spacing_max_px: float = 4.0   # clean: spacing where a hatch layer fades in
     hatch_flow_smooth_px: float = 6.0   # clean: smoothing of the hatch direction field (orig. sigma 6)
+    hatch_flow: str = "gradient"        # clean/ink: base direction the hatch angles are added to:
+                                        # gradient (across shapes) | contour (along shapes) | fixed (straight)
+    hatch_flow_bias_angle: float = 30.0 # clean/ink: direction in flat areas, and the base angle for fixed
+    hatch_tone_model: str = "linear"    # clean: linear (spacing follows darkness) | coverage (spacing from the
+                                        # real pen coverage of all crossing layers). ink always uses coverage.
     hatch_max_turn_deg: float = 90.0    # clean: stop a hatch line after turning this much in total
     hatch_clean_min_len: float = 6.0    # clean: drop hatch strokes shorter than this (px)
     hatch_threshold_shift: float = -0.1 # clean: start each hatch layer this much earlier (darker areas)
@@ -920,7 +925,8 @@ class Scribble:
         c = self.cfg
         angles = tuple(c.hatch_angles)
         hc = HatchConfig(cell_mm=1.0, spacing_min_mm=c.hatch_spacing_min_px,
-                         spacing_max_mm=c.hatch_spacing_max_px, flow="gradient",
+                         spacing_max_mm=c.hatch_spacing_max_px, flow=c.hatch_flow or "gradient",
+                         flow_bias_angle=c.hatch_flow_bias_angle,
                          flow_smooth_mm=c.hatch_flow_smooth_px, flow_fill_mm=c.hatch_fill_px, step_mm=1.0,
                          max_len_mm=c.hatch_max_length, min_len_mm=c.hatch_clean_min_len,
                          min_len_spacings=2.0, tone_smooth_mm=1.0, seed_margin=0.03, overrun=0.05,
@@ -934,6 +940,9 @@ class Scribble:
             hc.tone_model = "coverage"           # spacing from real pen coverage of the remaining tone
             hc.pen_mm = pen_px                   # cell units = px
             hc.tone_smooth_mm = 0.0              # already at viewing scale
+        elif c.hatch_tone_model == "coverage":
+            hc.tone_model = "coverage"           # spacing from real pen coverage of the full tone
+            hc.pen_mm = c.pen_mm / paper_fit(*self.pix.shape, c)[0]   # cell units = px
         mask = np.ones(darkness.shape, dtype=bool)
         walls = self._hatch_walls()
         if walls is not None:
